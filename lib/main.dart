@@ -1,35 +1,23 @@
+// lib/main.dart
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:planetic/features/events/presentation/provider/event_provider.dart';
+import 'package:planetic/shared/providers/setting_provider.dart';
+import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
+import 'package:provider/provider.dart';
+import 'app/app.dart';
 
-// WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-// FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
-// FlutterNativeSplash.remove();
-
-//git clone https://github.com/essammetwally1/Flutter-Animated-Onboarding.git /home/essam/Essam/Projects/onboarding_app
-//rm -rf android
-//flutter create .
-
-void main() {
-  runApp(Planetic());
-}
-
-class Planetic extends StatelessWidget {
-  const Planetic({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      routes: {HomeScreen.routeName: (context) => HomeScreen()},
-    );
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  static const String routeName = '/home';
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold();
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => EventProvider()..getEvents()),
+      ],
+      child: const Planetic(),
+    ),
+  );
 }

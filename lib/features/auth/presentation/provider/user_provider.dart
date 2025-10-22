@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import '../../data/firebase_auth_service.dart';
+import '../../data/user_storage_service.dart';
+import '../../domain/user_model.dart';
+
+class UserProvider with ChangeNotifier {
+  final FirebaseAuthService _authService;
+
+  UserProvider({FirebaseAuthService? authService})
+    : _authService = authService ?? FirebaseAuthService();
+
+  UserModel? _currentUser;
+  bool _isLoading = false;
+  String? _error;
+
+  UserModel? get currentUser => _currentUser;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+  bool get isLoggedIn => _currentUser != null;
+
+  void _setLoading(bool v) {
+    _isLoading = v;
+    notifyListeners();
+  }
+
+  void _setError(String? e) {
+    _error = e;
+    notifyListeners();
+  }
+
+  void updateCurrentUser(UserModel? user) {
+    _currentUser = user;
+    _error = null;
+    notifyListeners();
+  }
+
+  Future<bool> autoLogin() async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final storedUserId = await UserStorageService.getStoredUserId();
+      if (storedUserId == null) {
+        _setLoading(false);
+        return false;
+      }
+      final user = await _authService.getUserById(storedUserId);
+      if (user == null) {
+        await UserStorageService.clearUserCredentials();
+        _setLoading(false);
+        return false;
+      }
+      _currentUser = user;
+      _setLoading(false);
+      return true;
+    } catch (e) {
+      await UserStorageService.clearUserCredentials();
+      _setError('Failed to auto-login');
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      await _authService.logout();
+      await UserStorageService.clearUserCredentials();
+      _currentUser = null;
+    } catch (e) {
+      _setError('Failed to logout');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  bool isFavourite(String eventId) =>
+      _currentUser?.favouriteEventsIds.contains(eventId) ?? false;
+  // In your UserProvider class
+  void addToFavourites(String eventId) {
+    if (currentUser != null) {
+      currentUser!.favouriteEventsIds.add(eventId);
+      notifyListeners();
+    }
+  }
+
+  void removeFromFavourites(String eventId) {
+    if (currentUser != null) {
+      currentUser!.favouriteEventsIds.remove(eventId);
+      notifyListeners();
+    }
+  }
+}

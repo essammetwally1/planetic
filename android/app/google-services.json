@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "125412066851",
+    "project_id": "planetic-59581",
+    "storage_bucket": "planetic-59581.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:125412066851:android:c922161c09c045adcb9396",
+        "android_client_info": {
+          "package_name": "com.example.planetic"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWFN7gp53X2An43eOUhUED5Ghy-g-u0n8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
