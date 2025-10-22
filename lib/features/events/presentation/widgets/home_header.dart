@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
+import 'package:planetic/features/events/presentation/adapters/category_ui.dart';
 import 'package:planetic/shared/models/category_model.dart';
 import 'package:planetic/features/events/presentation/widgets/tab_item.dart';
 import 'package:planetic/features/events/presentation/provider/event_provider.dart';
@@ -68,11 +69,8 @@ class _HomeHeaderState extends State<HomeHeader> {
 
             // Keep your DefaultTabController; just set initialIndex.
             DefaultTabController(
-              length: CategoryModel.categoryList.length + 1,
-              initialIndex: currentIndex.clamp(
-                0,
-                CategoryModel.categoryList.length,
-              ),
+              length: CategoryModel.list.length + 1,
+              initialIndex: currentIndex.clamp(0, CategoryModel.list.length),
               child: TabBar(
                 tabAlignment: TabAlignment.start,
                 dividerColor: Colors.transparent,
@@ -92,7 +90,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                   // Filter your events based on selected category
                   final CategoryModel? categoryModel = currentIndex == 0
                       ? null
-                      : CategoryModel.categoryList[currentIndex - 1];
+                      : CategoryModel.list[currentIndex - 1];
 
                   Provider.of<EventProvider>(
                     context,
@@ -126,13 +124,13 @@ class _HomeHeaderState extends State<HomeHeader> {
                         : AppTheme.primary,
                     foreginUnSelectedColor: AppTheme.backgroundWhite,
                   ),
-                  ...CategoryModel.categoryList.map(
+                  ...CategoryModel.list.map(
                     (category) => TabItem(
                       label: category.label,
-                      icon: category.icon,
+                      icon: CategoryUI.iconFor(category),
                       isSelected:
                           currentIndex ==
-                          CategoryModel.categoryList.indexOf(category) + 1,
+                          CategoryModel.list.indexOf(category) + 1,
                       selectedBackgroundColor: isDark
                           ? AppTheme.primary
                           : AppTheme.backgroundWhite,

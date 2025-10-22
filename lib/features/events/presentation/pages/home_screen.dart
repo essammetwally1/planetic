@@ -1,3 +1,4 @@
+// lib/features/events/presentation/pages/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/features/events/presentation/pages/create_event_screen.dart';
@@ -16,34 +17,32 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 0;
-
-  // Keep pages’ state (including HomeTab’s header selection)
   final PageStorageBucket _bucket = PageStorageBucket();
 
   late final List<Widget> _pages = const [
     HomeTab(key: PageStorageKey('homeTab')),
-    HomeTab(key: PageStorageKey('homeTab')),
-    HomeTab(key: PageStorageKey('homeTab')),
-    HomeTab(key: PageStorageKey('homeTab')),
+    HomeTab(key: PageStorageKey('mapTabPlaceholder')),
+    HomeTab(key: PageStorageKey('loveTabPlaceholder')),
+    HomeTab(key: PageStorageKey('profileTabPlaceholder')),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.watch<SettingsProvider>().isDark;
+
     return Scaffold(
       body: PageStorage(
         bucket: _bucket,
         child: IndexedStack(index: selectedIndex, children: _pages),
       ),
       floatingActionButton: FloatingActionButton(
-        shape: Provider.of<SettingsProvider>(context).isDark
+        shape: isDark
             ? const CircleBorder(
                 side: BorderSide(color: AppTheme.backgroundWhite, width: 4),
               )
             : null,
         onPressed: () {
-          Navigator.of(
-            context,
-          ).pushReplacementNamed(CreateEventScreen.routeName);
+          Navigator.of(context).pushNamed(CreateEventScreen.routeName);
         },
         child: const Icon(Icons.add, size: 36),
       ),
@@ -55,11 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
         clipBehavior: Clip.antiAlias,
         child: BottomNavigationBar(
           currentIndex: selectedIndex,
-          onTap: (index) {
-            if (index != selectedIndex) {
-              setState(() => selectedIndex = index);
-            }
-          },
+          onTap: (index) => setState(() => selectedIndex = index),
           items: const [
             BottomNavigationBarItem(
               icon: NavbarIcon(iconName: 'home'),

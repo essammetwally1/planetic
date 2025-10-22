@@ -1,6 +1,7 @@
+// lib/core/location/location_service.dart
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:planetic/core/services/location/lat_lng.dart';
 
 enum LocationState {
   success,
@@ -12,15 +13,13 @@ enum LocationState {
 
 class LocationResult {
   final LocationState state;
-  final LatLng? latLng;
+  final LatLngDto? latLng;
   final String message;
-
   const LocationResult({
     required this.state,
     required this.message,
     this.latLng,
   });
-
   bool get isSuccess => state == LocationState.success && latLng != null;
 }
 
@@ -29,7 +28,7 @@ class LocationService {
     LocationAccuracy accuracy = LocationAccuracy.best,
   }) async {
     try {
-      final bool enabled = await Geolocator.isLocationServiceEnabled();
+      final enabled = await Geolocator.isLocationServiceEnabled();
       if (!enabled) {
         return const LocationResult(
           state: LocationState.servicesDisabled,
@@ -37,33 +36,30 @@ class LocationService {
         );
       }
 
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
+      LocationPermission p = await Geolocator.checkPermission();
+      if (p == LocationPermission.denied) {
+        p = await Geolocator.requestPermission();
+        if (p == LocationPermission.denied) {
           return const LocationResult(
             state: LocationState.permissionDenied,
             message: 'Location permission denied',
           );
         }
       }
-
-      if (permission == LocationPermission.deniedForever) {
+      if (p == LocationPermission.deniedForever) {
         return const LocationResult(
           state: LocationState.permissionDeniedForever,
           message: 'Location permission permanently denied',
         );
       }
 
-      final Position pos = await Geolocator.getCurrentPosition(
+      final pos = await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(accuracy: accuracy),
       );
-
       return LocationResult(
         state: LocationState.success,
-        message:
-            'OK (${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)})',
-        latLng: LatLng(pos.latitude, pos.longitude),
+        message: 'OK',
+        latLng: LatLngDto(pos.latitude, pos.longitude),
       );
     } catch (e) {
       return LocationResult(
@@ -73,54 +69,31 @@ class LocationService {
     }
   }
 
-  // ✅ New: Get human-readable address from LatLng
-  static Future<String> getAddressFromLatLng(LatLng latLng) async {
+  static Future<String> getAddressFromLatLng(LatLngDto latLng) async {
     try {
-      final List<Placemark> placemarks = await placemarkFromCoordinates(
+      final ps = await placemarkFromCoordinates(
         latLng.latitude,
         latLng.longitude,
       );
-
-      if (placemarks.isNotEmpty) {
-        final Placemark p = placemarks.first;
-
-        // Prefer short form: "Street, City" or "City, Country"
-        final String? street = (p.street != null && p.street!.isNotEmpty)
-            ? p.street
-            : null;
-        final String? city = (p.locality != null && p.locality!.isNotEmpty)
-            ? p.locality
-            : null;
-        final String? area =
-            (p.administrativeArea != null && p.administrativeArea!.isNotEmpty)
-            ? p.administrativeArea
-            : null;
-        final String? country = (p.country != null && p.country!.isNotEmpty)
-            ? p.country
-            : null;
-
-        // Compose small readable version — prioritizing city-level info
-        String smallAddress = '';
-        if (street != null && city != null) {
-          smallAddress = '$street, $city';
-        } else if (city != null && area != null) {
-          smallAddress = '$city, $area';
-        } else if (area != null && country != null) {
-          smallAddress = '$area, $country';
-        } else if (city != null && country != null) {
-          smallAddress = '$city, $country';
-        } else {
-          smallAddress =
-              '${latLng.latitude.toStringAsFixed(4)}, '
-              '${latLng.longitude.toStringAsFixed(4)}';
-        }
-
-        return smallAddress;
-      } else {
+      if (ps.isEmpty) {
         return '${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)}';
       }
-    } catch (e) {
+      final p = ps.first;
+      final street = _nz(p.street);
+      final city = _nz(p.locality);
+      final area = _nz(p.administrativeArea);
+      final country = _nz(p.country);
+
+      if (street != null && city != null) return '$street, $city';
+      if (city != null && area != null) return '$city, $area';
+      if (area != null && country != null) return '$area, $country';
+      if (city != null && country != null) return '$city, $country';
+      return '${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)}';
+    } catch (_) {
       return 'Unknown (${latLng.latitude.toStringAsFixed(4)}, ${latLng.longitude.toStringAsFixed(4)})';
     }
   }
+
+  static String? _nz(String? s) =>
+      (s != null && s.trim().isNotEmpty) ? s : null;
 }

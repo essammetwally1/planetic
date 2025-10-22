@@ -1,17 +1,22 @@
-// lib/features/events/presentation/provider/event_provider.dart
 import 'package:flutter/foundation.dart';
+import 'package:planetic/features/events/domain/entities/event.dart';
+import 'package:planetic/features/events/domain/repositories/events_repository.dart';
 import 'package:planetic/shared/models/category_model.dart';
-import 'package:planetic/core/services/firebase_service.dart';
-import 'package:planetic/features/events/data/models/event_model.dart';
 
 class EventProvider with ChangeNotifier {
-  List<EventModel> allEvents = [];
-  List<EventModel> filteredEvents = [];
-  List<EventModel> favouriteEvents = [];
+  final EventsRepository repo;
+  EventProvider(this.repo);
+
+  List<Event> _all = [];
+  List<Event> _filtered = [];
+  List<Event> _favourites = [];
 
   bool _loading = false;
   String? _error;
 
+  List<Event> get allEvents => _all;
+  List<Event> get filteredEvents => _filtered;
+  List<Event> get favouriteEvents => _favourites;
   bool get isLoading => _loading;
   String? get error => _error;
 
@@ -20,8 +25,8 @@ class EventProvider with ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      allEvents = await FirebaseService.getEvents();
-      filteredEvents = List<EventModel>.from(allEvents);
+      _all = await repo.getEvents();
+      _filtered = List<Event>.from(_all);
     } catch (e) {
       _error = 'Failed to load events';
     } finally {
@@ -30,21 +35,17 @@ class EventProvider with ChangeNotifier {
     }
   }
 
-  void filterEvents(CategoryModel? categoryModel) {
-    if (categoryModel == null) {
-      filteredEvents = List<EventModel>.from(allEvents);
+  void filterEvents(CategoryModel? category) {
+    if (category == null) {
+      _filtered = List<Event>.from(_all);
     } else {
-      filteredEvents = allEvents
-          .where((e) => e.categoryId == categoryModel.id)
-          .toList();
+      _filtered = _all.where((e) => e.categoryId == category.id).toList();
     }
     notifyListeners();
   }
 
   void filterFavouriteEvents(List<String> favouriteIds) {
-    favouriteEvents = allEvents
-        .where((e) => favouriteIds.contains(e.id))
-        .toList();
+    _favourites = _all.where((e) => favouriteIds.contains(e.id)).toList();
     notifyListeners();
   }
 }

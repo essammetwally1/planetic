@@ -173,13 +173,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 50),
                 CustomElevatedButton(
                   isLoading: isLoading,
                   onPressed: _login,
                   textElevatedButton: 'Login',
                 ),
-                const SizedBox(height: 10),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

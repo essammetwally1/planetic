@@ -5,13 +5,16 @@ import 'package:planetic/app/app_theme.dart';
 class CustomTextFormField extends StatefulWidget {
   final String? hintText;
   final String? iconPathName;
+  final String? label;
   final TextEditingController? controller;
   final void Function(String)? onChange;
+  final void Function()? onTap;
   final VoidCallback? onPressed;
   final int? maxLines;
   final String? Function(String?)? validator;
   final bool isPassword;
   final bool isDark;
+  final FocusNode? focusNode;
 
   const CustomTextFormField({
     super.key,
@@ -24,6 +27,9 @@ class CustomTextFormField extends StatefulWidget {
     this.onPressed,
     this.isPassword = false,
     required this.isDark,
+    this.label,
+    this.focusNode,
+    this.onTap,
   });
 
   @override
@@ -42,6 +48,8 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
       obscureText: widget.isPassword ? showPassword : false,
 
       onChanged: widget.onChange,
+      focusNode: widget.focusNode,
+      onTap: widget.onTap,
       onTapOutside: (_) {
         FocusManager.instance.primaryFocus!.unfocus();
       },
@@ -51,6 +59,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
         context,
       ).textTheme.titleLarge!.copyWith(color: AppTheme.primary),
       decoration: InputDecoration(
+        labelText: widget.label,
         hintText: widget.hintText,
         contentPadding: EdgeInsets.all(16),
         suffixIcon: widget.isPassword

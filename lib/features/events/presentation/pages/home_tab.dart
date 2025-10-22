@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:planetic/features/events/presentation/pages/event_item_screen.dart';
+import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/widgets/event_item.dart';
 import 'package:planetic/features/events/presentation/widgets/home_header.dart';
-import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:provider/provider.dart';
 
 class HomeTab extends StatefulWidget {
@@ -37,44 +36,28 @@ class _HomeTabState extends State<HomeTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final EventProvider eventProvider = Provider.of<EventProvider>(context);
+    final eventProvider = context.watch<EventProvider>();
 
     return Scaffold(
       body: Column(
         children: [
-          HomeHeader(
-            onCategoryTap: (index) {
-              _scrollToTop();
-            },
-          ),
-
+          HomeHeader(onCategoryTap: (_) => _scrollToTop()),
           const SizedBox(height: 5),
-
-          eventProvider.filteredEvents.isNotEmpty
-              ? Expanded(
-                  child: ListView.separated(
+          Expanded(
+            child: eventProvider.filteredEvents.isEmpty
+                ? const SizedBox.shrink()
+                : ListView.separated(
                     controller: listController,
                     key: const PageStorageKey('homeEventsList'),
                     padding: EdgeInsets.zero,
-                    itemBuilder: (_, index) => GestureDetector(
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => EventItemScreen(
-                              eventModel: eventProvider.filteredEvents[index],
-                            ),
-                          ),
-                        );
-                      },
-                      child: EventItem(
-                        event: eventProvider.filteredEvents[index],
-                      ),
-                    ),
+                    itemBuilder: (_, index) {
+                      final event = eventProvider.filteredEvents[index];
+                      return EventItem(event: event);
+                    },
                     separatorBuilder: (_, __) => const SizedBox(height: 8),
                     itemCount: eventProvider.filteredEvents.length,
                   ),
-                )
-              : const SizedBox.shrink(),
+          ),
         ],
       ),
     );

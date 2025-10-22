@@ -62,14 +62,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => isLoading = true);
     try {
-      // If you keep your old facade:
-      // final user = await FirebaseService.register(
-      //   name: nameController.text.trim(),
-      //   password: passwordController.text.trim(),
-      //   email: emailController.text.trim(),
-      // );
-
-      // OR: service wrapper version:
       final auth = FirebaseAuthService();
       final user = await auth.register(
         name: nameController.text.trim(),
@@ -93,6 +85,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.watch<SettingsProvider>().isDark;
+    final Size size = MediaQuery.sizeOf(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -124,8 +117,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   borderRadius: BorderRadius.circular(28),
                   child: Image.asset(
                     'assets/logoimage.png',
-                    width: 150,
-                    height: 150,
+                    width: size.width * .3,
+                    height: size.height * .1,
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -176,7 +169,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 50),
 
                 CustomElevatedButton(
                   isLoading: isLoading,

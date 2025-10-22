@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:planetic/app/app_theme.dart';
+import 'package:planetic/features/events/domain/entities/event.dart';
+import 'package:planetic/features/events/presentation/adapters/category_ui.dart';
+
 import 'package:planetic/shared/models/category_model.dart';
-import 'package:planetic/features/events/data/models/event_model.dart';
+
 import 'package:planetic/features/events/presentation/pages/event_item_screen.dart';
 import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
-import 'package:planetic/core/services/firebase_service.dart';
+import 'package:planetic/core/services/firebase/firebase_service.dart';
 import 'package:provider/provider.dart';
 
 class EventItem extends StatefulWidget {
-  final EventModel event;
+  final Event event;
   const EventItem({super.key, required this.event});
 
   @override
@@ -24,15 +27,17 @@ class _EventItemState extends State<EventItem> {
 
   @override
   Widget build(BuildContext context) {
-    isDark = Provider.of<SettingsProvider>(context).isDark;
-    UserProvider userProvider = Provider.of<UserProvider>(context);
+    isDark = context.watch<SettingsProvider>().isDark;
+    final userProvider = context.watch<UserProvider>();
     isLoved = userProvider.isFavourite(widget.event.id);
-    Size screenSize = MediaQuery.sizeOf(context);
-    TextTheme textTheme = Theme.of(context).textTheme;
 
-    final String categoryPath = CategoryModel
-        .categoryList[int.parse(widget.event.categoryId) - 1]
-        .imageName;
+    final Size screenSize = MediaQuery.sizeOf(context);
+    final TextTheme textTheme = Theme.of(context).textTheme;
+
+    final category = CategoryModel.list[int.parse(widget.event.categoryId) - 1];
+
+    final img = CategoryUI.imageNameFor(category);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: InkWell(
@@ -40,8 +45,8 @@ class _EventItemState extends State<EventItem> {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (context) {
-                return EventItemScreen(eventModel: widget.event);
-              },
+                return EventItemScreen(event: widget.event);
+              }, // <-- eventModel
             ),
           );
         },
@@ -50,15 +55,15 @@ class _EventItemState extends State<EventItem> {
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
               child: Image.asset(
-                'assets/categoreis/$categoryPath.png',
+                'assets/categoreis/$img.png',
                 height: screenSize.height * .35,
                 width: screenSize.width,
                 fit: BoxFit.fill,
               ),
             ),
             Container(
-              padding: EdgeInsets.all(8),
-              margin: EdgeInsets.all(8),
+              padding: const EdgeInsets.all(8),
+              margin: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: isDark
                     ? AppTheme.backgroundDark
@@ -129,23 +134,23 @@ class _EventItemState extends State<EventItem> {
                     ),
                     const SizedBox(width: 8),
                     GestureDetector(
-                      onTap: () {
+                      onTap: () async {
                         if (isLoved) {
                           userProvider.removeFromFavourites(widget.event.id);
-                          Provider.of<EventProvider>(
-                            context,
-                            listen: false,
-                          ).filterFavouriteEvents(
+                          // keep favourites list in sync immediately
+                          context.read<EventProvider>().filterFavouriteEvents(
                             userProvider.currentUser!.favouriteEventsIds,
                           );
-                          FirebaseService.removeEventFromFavourite(
+                          await FirebaseService.removeEventFromFavourite(
                             widget.event.id,
                           );
                         } else {
                           userProvider.addToFavourites(widget.event.id);
-                          FirebaseService.addEventToFavourite(widget.event.id);
+                          await FirebaseService.addEventToFavourite(
+                            widget.event.id,
+                          );
                         }
-                        setState(() {});
+                        setState(() {}); // re-render heart
                       },
                       child: Icon(
                         isLoved

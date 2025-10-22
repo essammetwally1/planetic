@@ -43,6 +43,11 @@ class AppTheme {
       elevation: 0,
     ),
     inputDecorationTheme: InputDecorationTheme(
+      labelStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
+        color: primary,
+      ),
       contentPadding: const EdgeInsets.all(12),
       hintStyle: const TextStyle(
         fontSize: 16,

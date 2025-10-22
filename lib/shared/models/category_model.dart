@@ -1,71 +1,18 @@
-import 'package:flutter/material.dart';
-
+// lib/shared/models/category_model.dart
 class CategoryModel {
-  final String id;
-  final String label;
-  final IconData icon;
-  final String imageName;
+  final String id; // e.g., '1'
+  final String label; // e.g., 'Sport'
+  const CategoryModel({required this.id, required this.label});
 
-  CategoryModel({
-    required this.id,
-    required this.label,
-    required this.icon,
-    required this.imageName,
-  });
-  static List<CategoryModel> categoryList = [
-    CategoryModel(
-      id: '1',
-      label: 'Sport',
-      icon: Icons.sports,
-      imageName: 'sport',
-    ),
-    CategoryModel(
-      id: '2',
-      label: 'Birthday',
-      icon: Icons.cake_outlined,
-      imageName: 'birthday',
-    ),
-    CategoryModel(
-      id: '3',
-      label: 'Book Club',
-      icon: Icons.book_online,
-      imageName: 'bookclub',
-    ),
-    CategoryModel(
-      id: '4',
-      label: 'Eating',
-      icon: Icons.food_bank_outlined,
-      imageName: 'eating',
-    ),
-    CategoryModel(
-      id: '5',
-      label: 'Exhibition',
-      icon: Icons.museum_outlined,
-      imageName: 'exhibition',
-    ),
-    CategoryModel(
-      id: '6',
-      label: 'Gaming',
-      icon: Icons.games_outlined,
-      imageName: 'gaming',
-    ),
-    CategoryModel(
-      id: '7',
-      label: 'Holiday',
-      icon: Icons.holiday_village_outlined,
-      imageName: 'holiday',
-    ),
-    CategoryModel(
-      id: '8',
-      label: 'Meeting',
-      icon: Icons.meeting_room_outlined,
-      imageName: 'meeting',
-    ),
-    CategoryModel(
-      id: '9',
-      label: 'Work Shop',
-      icon: Icons.workspace_premium_outlined,
-      imageName: 'workshop',
-    ),
+  static const List<CategoryModel> list = [
+    CategoryModel(id: '1', label: 'Sport'),
+    CategoryModel(id: '2', label: 'Birthday'),
+    CategoryModel(id: '3', label: 'Book Club'),
+    CategoryModel(id: '4', label: 'Eating'),
+    CategoryModel(id: '5', label: 'Exhibition'),
+    CategoryModel(id: '6', label: 'Gaming'),
+    CategoryModel(id: '7', label: 'Holiday'),
+    CategoryModel(id: '8', label: 'Meeting'),
+    CategoryModel(id: '9', label: 'Work Shop'),
   ];
 }

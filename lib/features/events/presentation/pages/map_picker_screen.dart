@@ -1,9 +1,10 @@
-import 'dart:developer';
-
+// lib/screens/map_picker_screen.dart
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:planetic/app/app_theme.dart';
+import 'package:planetic/core/services/location/lat_lng.dart';
+import 'package:planetic/core/services/location/location_service.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -25,10 +26,14 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   LatLng? _current; // device location
   GoogleMapController? _controller;
   bool _isLoadingLocation = true;
-
+  late LatLng initialPosition;
+  late String realAdd;
   @override
   void initState() {
     super.initState();
+    initialPosition =
+        widget.initial ?? _current ?? const LatLng(30.0444, 31.2357);
+    _getAddressFormated(initialPosition);
     _initCurrentLocation();
   }
 
@@ -62,7 +67,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
         _current = widget.initial!;
       }
     } catch (e) {
-      log("Error getting current location: $e");
+      print("Error getting current location: $e");
       setState(() => _isLoadingLocation = false);
 
       // Still set initial location as picked if available
@@ -107,6 +112,12 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
     }
   }
 
+  Future<void> _getAddressFormated(LatLng p) async {
+    realAdd = await LocationService.getAddressFromLatLng(
+      LatLngDto(p.latitude, p.longitude),
+    );
+  }
+
   String _fmt(LatLng p) =>
       '${p.latitude.toStringAsFixed(3)} ${p.longitude.toStringAsFixed(3)}';
 
@@ -114,10 +125,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final bool isDark = Provider.of<SettingsProvider>(context).isDark;
-
-    // Determine initial camera position - prioritize the initial location from parent
-    final initialPosition =
-        widget.initial ?? _current ?? const LatLng(30.0444, 31.2357);
 
     return Scaffold(
       body: Stack(
@@ -500,7 +507,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
 
                         // Coordinates
                         Text(
-                          _fmt(_picked ?? widget.initial!),
+                          realAdd,
                           style: textTheme.titleMedium?.copyWith(
                             color: AppTheme.primary,
                           ),

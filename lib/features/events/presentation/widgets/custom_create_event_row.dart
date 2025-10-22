@@ -36,20 +36,19 @@ class CustomCreateEventRow extends StatelessWidget {
           'assets/icons/$iconName.svg',
           height: 20,
           width: 20,
-
           fit: BoxFit.fill,
           colorFilter: isDark
               ? const ColorFilter.mode(Colors.white, BlendMode.srcIn)
               : null,
         ),
-        SizedBox(width: 8),
+        const SizedBox(width: 8),
         Text(
           'Event $label',
           style: textTheme.titleMedium!.copyWith(
             color: isDark ? AppTheme.backgroundWhite : AppTheme.black,
           ),
         ),
-        Spacer(),
+        const Spacer(),
         TextButton(
           onPressed: onPressed,
           child: Text(

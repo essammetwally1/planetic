@@ -1,61 +1,69 @@
+// lib/features/events/presentation/pages/update_event_screen.dart
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:planetic/app/app_theme.dart';
+import 'package:planetic/core/services/location/lat_lng.dart';
 import 'package:planetic/core/utils/utils.dart';
 import 'package:planetic/core/widgets/custom_elevated_button.dart';
 import 'package:planetic/core/widgets/custom_text_form_field.dart';
-import 'package:planetic/shared/models/category_model.dart';
-import 'package:planetic/features/events/data/models/event_model.dart';
+import 'package:planetic/features/events/domain/entities/event.dart';
+import 'package:planetic/features/events/presentation/adapters/category_ui.dart';
 import 'package:planetic/features/events/presentation/pages/home_screen.dart';
 import 'package:planetic/features/events/presentation/pages/map_picker_screen.dart';
+import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/widgets/custom_create_event_row.dart';
 import 'package:planetic/features/events/presentation/widgets/tab_item.dart';
-import 'package:planetic/features/events/presentation/provider/event_provider.dart';
+import 'package:planetic/shared/models/category_model.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
-import 'package:planetic/core/services/firebase_service.dart';
 import 'package:provider/provider.dart';
 
 class UpdateEventScreen extends StatefulWidget {
-  final EventModel eventModel;
-  const UpdateEventScreen({super.key, required this.eventModel});
+  final Event event;
+  const UpdateEventScreen({super.key, required this.event});
+
+  // small helper so Create page can reuse the picker route
+  static Widget openMapPicker({required LatLng initial}) =>
+      MapPickerScreen(initial: initial, isSelected: false);
 
   @override
   State<UpdateEventScreen> createState() => _UpdateEventScreenState();
 }
 
 class _UpdateEventScreenState extends State<UpdateEventScreen> {
-  int currentIndex = 0;
-  TextEditingController? titleController = TextEditingController();
-  TextEditingController? descriptionController = TextEditingController();
+  late int currentIndex;
+  late TextEditingController titleController;
+  late TextEditingController descriptionController;
   DateTime? selectedDate;
   TimeOfDay? selectedTime;
-  bool isLoading = false;
-  GlobalKey<FormState> globalKey = GlobalKey<FormState>();
-  late LatLng _pickedLatLng;
+  late LatLngDto _pickedLatLng;
   late String _pickedAddress;
-  late bool isDark;
 
   @override
   void initState() {
     super.initState();
-    currentIndex = int.parse(widget.eventModel.categoryId) - 1;
-    _pickedLatLng = widget.eventModel.location!;
-    _pickedAddress = widget.eventModel.address!;
-    titleController!.text = widget.eventModel.title;
-    descriptionController!.text = widget.eventModel.description;
-    selectedDate = widget.eventModel.dateTime;
-    selectedTime = TimeOfDay.fromDateTime(widget.eventModel.dateTime);
+    currentIndex = int.parse(widget.event.categoryId) - 1;
+    titleController = TextEditingController(text: widget.event.title);
+    descriptionController = TextEditingController(
+      text: widget.event.description,
+    );
+    selectedDate = widget.event.dateTime;
+    selectedTime = TimeOfDay.fromDateTime(widget.event.dateTime);
+    _pickedLatLng = widget.event.location!;
+    _pickedAddress = widget.event.address ?? '';
   }
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    final category = CategoryModel.list[currentIndex];
+    final img = CategoryUI.imageNameFor(category);
     final bool isDark = Provider.of<SettingsProvider>(context).isDark;
 
-    TextTheme textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text('Update Event')),
+      appBar: AppBar(title: const Text('Update Event')),
       body: Padding(
         padding: const EdgeInsets.only(left: 16, bottom: 16),
         child: ListView(
@@ -65,106 +73,105 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.asset(
-                  'assets/categoreis/${CategoryModel.categoryList[currentIndex].imageName}.png',
+                  'assets/categoreis/$img.png',
                   height: MediaQuery.sizeOf(context).height * .25,
                   width: double.infinity,
                   fit: BoxFit.fill,
                 ),
               ),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             DefaultTabController(
-              length: CategoryModel.categoryList.length,
-
+              length: CategoryModel.list.length,
               child: TabBar(
                 tabAlignment: TabAlignment.start,
                 dividerColor: Colors.transparent,
                 indicatorColor: Colors.transparent,
                 isScrollable: true,
-                labelPadding: EdgeInsets.only(right: 10),
-                onTap: (index) {
-                  if (currentIndex == index) return;
-                  setState(() {
-                    currentIndex = index;
-                  });
-                },
-                tabs: CategoryModel.categoryList
-                    .map(
-                      (category) => TabItem(
-                        label: category.label,
-                        icon: category.icon,
-                        isSelected:
-                            currentIndex ==
-                            CategoryModel.categoryList.indexOf(category),
-                        selectedBackgroundColor: isDark
-                            ? AppTheme.primary
-                            : AppTheme.backgroundWhite,
-                        unSelectedBackgroundColor: isDark
-                            ? AppTheme.backgroundDark
-                            : AppTheme.primary,
-                        foreginSelectedColor: isDark
-                            ? AppTheme.black
-                            : AppTheme.primary,
-                        foreginUnSelectedColor: isDark
-                            ? AppTheme.primary
-                            : AppTheme.backgroundWhite,
-                      ),
-                    )
-                    .toList(),
+                labelPadding: const EdgeInsets.only(right: 10),
+                onTap: (index) => setState(() => currentIndex = index),
+                tabs: CategoryModel.list.map((c) {
+                  final isSelected =
+                      CategoryModel.list.indexOf(c) == currentIndex;
+                  return TabItem(
+                    label: c.label,
+                    icon: CategoryUI.iconFor(c),
+                    isSelected: isSelected,
+                    selectedBackgroundColor: AppTheme.primary,
+                    unSelectedBackgroundColor: Colors.white,
+                    foreginSelectedColor: Colors.white,
+                    foreginUnSelectedColor: AppTheme.primary,
+                  );
+                }).toList(),
               ),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Form(
-                key: globalKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Title',
-                      style: textTheme.titleMedium!.copyWith(
-                        color: AppTheme.black,
-                      ),
-                    ),
                     CustomTextFormField(
-                      hintText: widget.eventModel.title,
-                      isDark: isDark,
-
+                      hintText: 'Event Title',
                       iconPathName: 'titleEvent',
                       controller: titleController,
-                      validator: (value) {
-                        if (value!.length < 10) {
+                      validator: (v) {
+                        if ((v ?? '').trim().length < 10) {
                           return 'Title should more than 10 letters';
                         }
                         return null;
                       },
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'Event Description',
-                      style: textTheme.titleMedium!.copyWith(
-                        color: AppTheme.black,
-                      ),
-                    ),
-                    CustomTextFormField(
                       isDark: isDark,
+                      label: 'Title',
+                    ),
+                    const SizedBox(height: 16),
+                    CustomTextFormField(
                       controller: descriptionController,
                       maxLines: 4,
-                      hintText: widget.eventModel.description,
+                      hintText: 'Event Description(optional)',
+                      isDark: isDark,
+                      label: 'Description',
                     ),
                     CustomCreateEventRow(
                       textTheme: textTheme,
                       label: 'Date',
                       iconName: 'date',
-                      date: selectedDate ?? widget.eventModel.dateTime,
+                      date: selectedDate,
                       onPressed: () async {
                         selectedDate = await showDatePicker(
                           context: context,
                           firstDate: DateTime.now(),
-                          lastDate: DateTime.now().add(Duration(days: 365)),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 365),
+                          ),
+                          initialDate: selectedDate ?? DateTime.now(),
                           initialEntryMode: DatePickerEntryMode.calendarOnly,
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: ColorScheme.light(
+                                  primary: AppTheme
+                                      .primary, // header and selected day
+                                  onPrimary: Colors.white, // text on primary
+                                  surface: isDark
+                                      ? AppTheme.backgroundDark
+                                      : AppTheme.backgroundWhite,
+                                  onSurface: isDark
+                                      ? AppTheme.backgroundWhite
+                                      : AppTheme.black,
+                                ),
+                                dialogTheme: DialogThemeData(
+                                  backgroundColor: isDark
+                                      ? AppTheme.backgroundDark
+                                      : AppTheme.backgroundWhite,
+                                ),
+                              ),
+                              child: child!,
+                            );
+                          },
                         );
+
                         setState(() {});
                       },
                     ),
@@ -172,44 +179,75 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                       textTheme: textTheme,
                       label: 'Time',
                       iconName: 'time',
-
-                      time:
-                          selectedTime ??
-                          TimeOfDay.fromDateTime(widget.eventModel.dateTime),
+                      time: selectedTime,
                       onPressed: () async {
                         selectedTime = await showTimePicker(
                           context: context,
-                          initialTime: TimeOfDay.now(),
+                          initialTime: selectedTime ?? TimeOfDay.now(),
+                          builder: (context, child) {
+                            return Theme(
+                              data: Theme.of(context).copyWith(
+                                colorScheme: ColorScheme.light(
+                                  primary: AppTheme.primary,
+                                  onPrimary: Colors.white,
+                                  surface: isDark
+                                      ? AppTheme.backgroundDark
+                                      : AppTheme.backgroundWhite,
+                                  onSurface: isDark
+                                      ? AppTheme.backgroundWhite
+                                      : AppTheme.black,
+                                ),
+                                timePickerTheme: TimePickerThemeData(
+                                  dialBackgroundColor: isDark
+                                      ? AppTheme.backgroundDark
+                                      : AppTheme.backgroundWhite,
+                                  dialHandColor: AppTheme.primary,
+                                  hourMinuteTextColor: isDark
+                                      ? AppTheme.backgroundWhite
+                                      : AppTheme.black,
+                                  entryModeIconColor: AppTheme.primary,
+                                ),
+                                dialogTheme: DialogThemeData(
+                                  backgroundColor: isDark
+                                      ? AppTheme.backgroundDark
+                                      : AppTheme.backgroundWhite,
+                                ),
+                              ),
+                              child: child!,
+                            );
+                          },
                         );
                         setState(() {});
                       },
                     ),
                     InkWell(
                       onTap: () async {
-                        // Use the current picked location or device location as initial
-                        final LatLng initial = _pickedLatLng;
-
                         final result = await Navigator.push<LatLng>(
                           context,
                           MaterialPageRoute(
                             builder: (_) => MapPickerScreen(
-                              initial: initial,
+                              initial: LatLng(
+                                _pickedLatLng.latitude,
+                                _pickedLatLng.longitude,
+                              ),
                               isSelected: false,
                             ),
                           ),
                         );
-
                         if (result != null) {
                           setState(() {
-                            _pickedLatLng = result;
+                            _pickedLatLng = LatLngDto(
+                              result.latitude,
+                              result.longitude,
+                            );
                             _pickedAddress =
                                 '${result.latitude.toStringAsFixed(4)}, ${result.longitude.toStringAsFixed(4)}';
                           });
                         }
                       },
                       child: Container(
-                        padding: EdgeInsets.all(8),
-                        margin: EdgeInsets.only(top: 5, bottom: 16),
+                        padding: const EdgeInsets.all(8),
+                        margin: const EdgeInsets.only(top: 5, bottom: 16),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: AppTheme.primary, width: 2),
@@ -217,7 +255,7 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                         child: Row(
                           children: [
                             Container(
-                              padding: EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
                                 color: AppTheme.primary,
@@ -226,7 +264,7 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                                 'assets/icons/pickLocation.svg',
                               ),
                             ),
-                            SizedBox(width: 8),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +272,6 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                                   Text(
                                     'Tap to select other location',
                                     style: textTheme.titleMedium,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
                                     _pickedAddress,
@@ -247,7 +284,7 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                                 ],
                               ),
                             ),
-                            Icon(
+                            const Icon(
                               Icons.arrow_forward_ios,
                               color: AppTheme.primary,
                             ),
@@ -255,10 +292,10 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                         ),
                       ),
                     ),
-
+                    const SizedBox(height: 16),
                     CustomElevatedButton(
                       textElevatedButton: 'Update Event',
-                      onPressed: updateEvent,
+                      onPressed: _updateEvent,
                     ),
                   ],
                 ),
@@ -270,60 +307,38 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
     );
   }
 
-  void updateEvent() {
-    if (globalKey.currentState!.validate()) {
-      if (selectedDate == null && selectedTime == null) {
-        showDialog(
-          context: context,
-          builder: (_) => AlertDialog(
-            backgroundColor: AppTheme.backgroundWhite,
-            title: Text(
-              'Selected Time & Date',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge!.copyWith(color: AppTheme.primary),
-            ),
-            actions: [
-              TextButton(
-                style: TextButton.styleFrom(),
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text('OK'),
-              ),
-            ],
-          ),
-        );
-      } else {
-        DateTime dateTime = DateTime(
-          selectedDate!.year,
-          selectedDate!.month,
-          selectedDate!.day,
-          selectedTime!.hour,
-          selectedTime!.minute,
-        );
-        EventModel eventModel = EventModel(
-          userId: FirebaseAuth.instance.currentUser!.uid,
-          title: titleController!.text,
-          description: descriptionController!.text,
-          categoryId: '${currentIndex + 1}',
-          dateTime: dateTime,
-          id: widget.eventModel.id,
-          address: _pickedAddress,
-          location: _pickedLatLng,
-        );
-        FirebaseService.updateEvent(eventModel)
-            .then((_) {
-              Provider.of<EventProvider>(context, listen: false).getEvents();
-              Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
-              Utils.showSuccessMessage('Event Updated');
-            })
-            .catchError((error) {
-              String? message;
-              if (error is FirebaseException) {
-                message = error.message;
-              }
-              Utils.showErrorMessage(message);
-            });
-      }
+  Future<void> _updateEvent() async {
+    if (selectedDate == null || selectedTime == null) {
+      Utils.showErrorMessage('Please select both date and time');
+      return;
+    }
+
+    final dt = DateTime(
+      selectedDate!.year,
+      selectedDate!.month,
+      selectedDate!.day,
+      selectedTime!.hour,
+      selectedTime!.minute,
+    );
+
+    final updated = widget.event.copyWith(
+      userId: FirebaseAuth.instance.currentUser!.uid,
+      title: titleController.text.trim(),
+      description: descriptionController.text.trim(),
+      categoryId: '${currentIndex + 1}',
+      dateTime: dt,
+      location: _pickedLatLng,
+      address: _pickedAddress,
+    );
+
+    try {
+      await context.read<EventProvider>().repo.updateEvent(updated);
+      await context.read<EventProvider>().getEvents();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
+      Utils.showSuccessMessage('Event Updated');
+    } catch (_) {
+      Utils.showErrorMessage('Failed to update event');
     }
   }
 }

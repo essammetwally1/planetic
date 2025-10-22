@@ -23,13 +23,16 @@ class TabItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 19, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 11),
       decoration: BoxDecoration(
         color: isSelected ? selectedBackgroundColor : unSelectedBackgroundColor,
         borderRadius: BorderRadius.circular(46),
         border: isSelected
             ? null
-            : BoxBorder.all(color: foreginUnSelectedColor),
+            : Border.all(
+                // <-- fixed: Border.all (not BoxBorder.all)
+                color: foreginUnSelectedColor,
+              ),
       ),
       child: Row(
         children: [
@@ -38,7 +41,7 @@ class TabItem extends StatelessWidget {
             color: isSelected ? foreginSelectedColor : foreginUnSelectedColor,
             size: 24,
           ),
-          SizedBox(width: 5),
+          const SizedBox(width: 5),
           Text(
             label,
             style: Theme.of(context).textTheme.titleMedium!.copyWith(
