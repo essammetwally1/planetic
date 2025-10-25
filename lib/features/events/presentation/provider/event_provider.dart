@@ -35,6 +35,13 @@ class EventProvider with ChangeNotifier {
     }
   }
 
+  /// Only loads once; useful for tabs that need data then filter.
+  Future<void> ensureLoaded() async {
+    if (_all.isEmpty && !_loading) {
+      await getEvents();
+    }
+  }
+
   void filterEvents(CategoryModel? category) {
     if (category == null) {
       _filtered = List<Event>.from(_all);
@@ -44,8 +51,10 @@ class EventProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  void filterFavouriteEvents(List<String> favouriteIds) {
-    _favourites = _all.where((e) => favouriteIds.contains(e.id)).toList();
+  /// Rebuild favourites from `_all` using the provided ids.
+  void syncFavouriteEvents(List<String> favouriteIds) {
+    final set = favouriteIds.toSet();
+    _favourites = _all.where((e) => set.contains(e.id)).toList();
     notifyListeners();
   }
 }

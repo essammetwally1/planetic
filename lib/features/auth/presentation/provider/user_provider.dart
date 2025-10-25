@@ -77,18 +77,19 @@ class UserProvider with ChangeNotifier {
 
   bool isFavourite(String eventId) =>
       _currentUser?.favouriteEventsIds.contains(eventId) ?? false;
-  // In your UserProvider class
+
   void addToFavourites(String eventId) {
-    if (currentUser != null) {
-      currentUser!.favouriteEventsIds.add(eventId);
+    if (_currentUser == null) return;
+    final favs = _currentUser!.favouriteEventsIds;
+    if (!favs.contains(eventId)) {
+      favs.add(eventId);
       notifyListeners();
     }
   }
 
   void removeFromFavourites(String eventId) {
-    if (currentUser != null) {
-      currentUser!.favouriteEventsIds.remove(eventId);
-      notifyListeners();
-    }
+    if (_currentUser == null) return;
+    _currentUser!.favouriteEventsIds.remove(eventId);
+    notifyListeners();
   }
 }

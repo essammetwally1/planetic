@@ -138,7 +138,7 @@ class _EventItemState extends State<EventItem> {
                         if (isLoved) {
                           userProvider.removeFromFavourites(widget.event.id);
                           // keep favourites list in sync immediately
-                          context.read<EventProvider>().filterFavouriteEvents(
+                          context.read<EventProvider>().syncFavouriteEvents(
                             userProvider.currentUser!.favouriteEventsIds,
                           );
                           await FirebaseService.removeEventFromFavourite(
@@ -150,7 +150,7 @@ class _EventItemState extends State<EventItem> {
                             widget.event.id,
                           );
                         }
-                        setState(() {}); // re-render heart
+                        // re-render heart
                       },
                       child: Icon(
                         isLoved

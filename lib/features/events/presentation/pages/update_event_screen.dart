@@ -11,10 +11,11 @@ import 'package:planetic/core/widgets/custom_text_form_field.dart';
 import 'package:planetic/features/events/domain/entities/event.dart';
 import 'package:planetic/features/events/presentation/adapters/category_ui.dart';
 import 'package:planetic/features/events/presentation/pages/home_screen.dart';
-import 'package:planetic/features/events/presentation/pages/map_picker_screen.dart';
 import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/widgets/custom_create_event_row.dart';
 import 'package:planetic/features/events/presentation/widgets/tab_item.dart';
+import 'package:planetic/features/maps/data/location_repository_impl.dart';
+import 'package:planetic/features/maps/presentation/pages/map_picker_screen.dart';
 import 'package:planetic/shared/models/category_model.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:provider/provider.dart';
@@ -24,8 +25,11 @@ class UpdateEventScreen extends StatefulWidget {
   const UpdateEventScreen({super.key, required this.event});
 
   // small helper so Create page can reuse the picker route
-  static Widget openMapPicker({required LatLng initial}) =>
-      MapPickerScreen(initial: initial, isSelected: false);
+  static Widget openMapPicker({required LatLng initial}) => MapPickerScreen(
+    initial: initial,
+    isSelected: false,
+    locationRepo: LocationRepositoryImpl(),
+  );
 
   @override
   State<UpdateEventScreen> createState() => _UpdateEventScreenState();
@@ -231,6 +235,7 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                                 _pickedLatLng.longitude,
                               ),
                               isSelected: false,
+                              locationRepo: LocationRepositoryImpl(),
                             ),
                           ),
                         );
