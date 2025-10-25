@@ -1,4 +1,3 @@
-// lib/features/events/presentation/pages/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/features/events/presentation/pages/create_event_screen.dart';

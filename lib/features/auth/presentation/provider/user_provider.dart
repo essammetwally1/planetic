@@ -1,3 +1,4 @@
+// lib/features/auth/presentation/provider/user_provider.dart
 import 'package:flutter/material.dart';
 import '../../data/firebase_auth_service.dart';
 import '../../data/user_storage_service.dart';
@@ -5,7 +6,6 @@ import '../../domain/user_model.dart';
 
 class UserProvider with ChangeNotifier {
   final FirebaseAuthService _authService;
-
   UserProvider({FirebaseAuthService? authService})
     : _authService = authService ?? FirebaseAuthService();
 
@@ -34,10 +34,50 @@ class UserProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  // NEW: central login that also persists remember-me
+  Future<bool> login({
+    required String email,
+    required String password,
+    required bool rememberMe,
+  }) async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      final user = await _authService.login(email: email, password: password);
+
+      _currentUser = user;
+
+      await UserStorageService.saveUserCredentials(
+        userId: user.id,
+        rememberMe: rememberMe,
+      );
+
+      _setLoading(false);
+      return true;
+    } catch (_) {
+      _setError('Login failed');
+      _setLoading(false);
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      await _authService.logout(); // sign out from Firebase
+      await UserStorageService.clearUserCredentials(); // clear remember_me + user_id
+      _currentUser = null;
+    } catch (e) {
+      _setError('Failed to logout');
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<bool> autoLogin() async {
     _setLoading(true);
     _setError(null);
-
     try {
       final storedUserId = await UserStorageService.getStoredUserId();
       if (storedUserId == null) {
@@ -53,7 +93,7 @@ class UserProvider with ChangeNotifier {
       _currentUser = user;
       _setLoading(false);
       return true;
-    } catch (e) {
+    } catch (_) {
       await UserStorageService.clearUserCredentials();
       _setError('Failed to auto-login');
       _setLoading(false);
@@ -61,20 +101,7 @@ class UserProvider with ChangeNotifier {
     }
   }
 
-  Future<void> logout() async {
-    _setLoading(true);
-    _setError(null);
-    try {
-      await _authService.logout();
-      await UserStorageService.clearUserCredentials();
-      _currentUser = null;
-    } catch (e) {
-      _setError('Failed to logout');
-    } finally {
-      _setLoading(false);
-    }
-  }
-
+  // favourites unchanged…
   bool isFavourite(String eventId) =>
       _currentUser?.favouriteEventsIds.contains(eventId) ?? false;
 

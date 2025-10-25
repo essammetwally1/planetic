@@ -1,3 +1,4 @@
+// lib/app/app.dart
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/features/auth/presentation/pages/register_screen.dart';
@@ -8,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/auth/presentation/pages/login_screen.dart';
+import 'auth_gate.dart';
 
 class Planetic extends StatelessWidget {
   const Planetic({super.key});
@@ -23,8 +25,10 @@ class Planetic extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
 
-      initialRoute: LoginScreen.routeName,
+      // Start here — it immediately routes to Home or Login
+      initialRoute: AuthGate.routeName,
       routes: {
+        AuthGate.routeName: (_) => const AuthGate(),
         HomeScreen.routeName: (_) => const HomeScreen(),
         LoginScreen.routeName: (_) => const LoginScreen(),
         RegisterScreen.routeName: (_) => const RegisterScreen(),

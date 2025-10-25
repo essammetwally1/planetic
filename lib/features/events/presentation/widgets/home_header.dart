@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/features/events/presentation/adapters/category_ui.dart';
@@ -20,7 +21,6 @@ class _HomeHeaderState extends State<HomeHeader> {
   static const String _psId = 'homeHeaderSelectedIndex';
 
   int currentIndex = 0;
-  late bool isDark;
 
   @override
   void initState() {
@@ -31,13 +31,24 @@ class _HomeHeaderState extends State<HomeHeader> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    isDark = Provider.of<SettingsProvider>(context).isDark;
 
-    // Try reading saved index (only first time build runs)
+    // Read dark mode + username safely (username can be null during early build)
+    final isDark = context.select<SettingsProvider, bool>((s) => s.isDark);
+    final userName = context.select<UserProvider, String?>(
+      (u) => u.currentUser?.name,
+    );
+
+    // Restore saved tab index (only if present)
     final saved =
-        PageStorage.of(context).readState(context, identifier: _psId) as int? ??
-        currentIndex;
-    if (currentIndex != saved) currentIndex = saved;
+        PageStorage.of(context).readState(context, identifier: _psId) as int?;
+
+    if (saved != null && currentIndex != saved) {
+      currentIndex = saved;
+    }
+
+    // Make sure initialIndex is an int within range [0 .. length]
+    final tabsCount = CategoryModel.list.length + 1;
+    final initialIndex = max(0, min(currentIndex, tabsCount - 1));
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -51,26 +62,29 @@ class _HomeHeaderState extends State<HomeHeader> {
         ),
       ),
       child: SafeArea(
+        bottom: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Welcome Back ✨',
-              style: textTheme.titleMedium!.copyWith(
+              style: textTheme.titleMedium?.copyWith(
                 color: AppTheme.backgroundWhite,
               ),
             ),
+            // Guard against null user during first build
             Text(
-              Provider.of<UserProvider>(context).currentUser!.name,
-              style: textTheme.headlineSmall,
+              userName?.isNotEmpty == true ? userName! : 'Guest',
+              style: textTheme.headlineSmall?.copyWith(
+                color: AppTheme.backgroundWhite,
+              ),
             ),
             const SizedBox(height: 8),
 
-            // Keep your DefaultTabController; just set initialIndex.
             DefaultTabController(
-              length: CategoryModel.list.length + 1,
-              initialIndex: currentIndex.clamp(0, CategoryModel.list.length),
+              length: tabsCount,
+              initialIndex: initialIndex, // <- guaranteed int within bounds
               child: TabBar(
                 tabAlignment: TabAlignment.start,
                 dividerColor: Colors.transparent,
@@ -80,32 +94,27 @@ class _HomeHeaderState extends State<HomeHeader> {
 
                 onTap: (index) {
                   if (currentIndex == index) {
-                    // still notify so list can jump to top on same-tab taps
+                    // Notify even on same-tab taps (e.g., scroll-to-top)
                     widget.onCategoryTap?.call(index);
                     return;
                   }
 
-                  currentIndex = index;
+                  setState(() => currentIndex = index);
 
-                  // Filter your events based on selected category
-                  final CategoryModel? categoryModel = currentIndex == 0
+                  // Filter events
+                  final CategoryModel? categoryModel = index == 0
                       ? null
-                      : CategoryModel.list[currentIndex - 1];
+                      : CategoryModel.list[index - 1];
 
-                  Provider.of<EventProvider>(
-                    context,
-                    listen: false,
-                  ).filterEvents(categoryModel);
+                  context.read<EventProvider>().filterEvents(categoryModel);
 
-                  // Persist the chosen tab
+                  // Persist selection
                   PageStorage.of(
                     context,
                   ).writeState(context, currentIndex, identifier: _psId);
 
-                  // Notify parent (HomeTab) to scroll the list up
+                  // Tell parent to react (scroll list, etc.)
                   widget.onCategoryTap?.call(index);
-
-                  setState(() {});
                 },
 
                 tabs: [
@@ -124,13 +133,13 @@ class _HomeHeaderState extends State<HomeHeader> {
                         : AppTheme.primary,
                     foreginUnSelectedColor: AppTheme.backgroundWhite,
                   ),
-                  ...CategoryModel.list.map(
-                    (category) => TabItem(
+                  ...CategoryModel.list.map((category) {
+                    final idx = CategoryModel.list.indexOf(category) + 1;
+                    final selected = currentIndex == idx;
+                    return TabItem(
                       label: category.label,
                       icon: CategoryUI.iconFor(category),
-                      isSelected:
-                          currentIndex ==
-                          CategoryModel.list.indexOf(category) + 1,
+                      isSelected: selected,
                       selectedBackgroundColor: isDark
                           ? AppTheme.primary
                           : AppTheme.backgroundWhite,
@@ -141,8 +150,8 @@ class _HomeHeaderState extends State<HomeHeader> {
                           ? AppTheme.backgroundWhite
                           : AppTheme.primary,
                       foreginUnSelectedColor: AppTheme.backgroundWhite,
-                    ),
-                  ),
+                    );
+                  }),
                 ],
               ),
             ),

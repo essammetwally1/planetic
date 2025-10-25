@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:planetic/app/app_theme.dart';
+import 'package:planetic/features/auth/presentation/pages/login_screen.dart';
+import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
 import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/widgets/event_item.dart';
 import 'package:planetic/features/events/presentation/widgets/home_header.dart';
@@ -39,6 +42,44 @@ class _HomeTabState extends State<HomeTab>
     final eventProvider = context.watch<EventProvider>();
 
     return Scaffold(
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: AppTheme.primary),
+            onPressed: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Logout'),
+                  content: const Text('Are you sure you want to log out?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Logout'),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirm != true) return;
+
+              await context.read<UserProvider>().logout();
+
+              if (!context.mounted) return;
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                LoginScreen.routeName,
+                (route) => false,
+              );
+            },
+          ),
+        ],
+      ),
+
       body: Column(
         children: [
           HomeHeader(onCategoryTap: (_) => _scrollToTop()),

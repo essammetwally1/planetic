@@ -30,7 +30,7 @@ Future<void> main() async {
 
   // Maps stack
   final mapEventsRepo = MapEventsRepositoryImpl();
-  final getEventPins = GetEventPins(mapEventsRepo); // << inject here
+  final getEventPins = GetEventPins(mapEventsRepo);
   final locationRepo = LocationRepositoryImpl();
 
   runApp(

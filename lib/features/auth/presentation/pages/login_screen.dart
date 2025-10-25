@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/core/widgets/custom_text_form_field.dart';
@@ -11,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/widgets/custom_elevated_button.dart';
 import '../../../../core/utils/utils.dart';
 import '../../data/user_storage_service.dart';
-import '../../data/firebase_auth_service.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -51,33 +48,25 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
-    if (!globalKey.currentState!.validate()) return;
-    if (isLoading) return;
+    if (!globalKey.currentState!.validate() || isLoading) return;
 
     setState(() => isLoading = true);
     try {
-      final auth = FirebaseAuthService();
-      final user = await auth.login(
+      final ok = await context.read<UserProvider>().login(
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
+        rememberMe: rememberMe,
       );
 
-      // await UserStorageService.saveUserCredentials(
-      //   userId: user.id,
-      //   rememberMe: rememberMe,
-      // );
-
       if (!mounted) return;
-      context.read<UserProvider>().updateCurrentUser(user);
-
-      // FIXED: Navigate to home screen instead of register screen
-      Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
-
-      Utils.showSuccessMessage('Login Success');
-    } on AuthFriendlyException catch (error) {
-      Utils.showErrorMessage(error.message);
-    } catch (error) {
-      log(error.toString());
+      if (ok) {
+        Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
+        Utils.showSuccessMessage('Login Success');
+      } else {
+        final msg = context.read<UserProvider>().error ?? 'Login failed';
+        Utils.showErrorMessage(msg);
+      }
+    } catch (e) {
       Utils.showErrorMessage('An unexpected error occurred. Please try again.');
     } finally {
       if (mounted) setState(() => isLoading = false);
@@ -173,12 +162,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 50),
+                const SizedBox(height: 24),
                 CustomElevatedButton(
                   isLoading: isLoading,
                   onPressed: _login,
                   textElevatedButton: 'Login',
                 ),
+                const SizedBox(height: 50),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

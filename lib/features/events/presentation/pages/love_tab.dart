@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:planetic/core/widgets/custom_text_form_field.dart';
 import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
@@ -17,38 +16,51 @@ class LoveTab extends StatefulWidget {
 
 class _LoveTabState extends State<LoveTab> {
   final TextEditingController _searchCtrl = TextEditingController();
-  late VoidCallback _userListener;
+
+  late final VoidCallback _userListener;
+  late UserProvider _userProv; // cached refs (no context lookup in dispose)
+  late EventProvider _eventProv;
+  bool _bound = false;
 
   @override
   void initState() {
     super.initState();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final userProv = context.read<UserProvider>();
-      final eventProv = context.read<EventProvider>();
-
-      await eventProv.ensureLoaded();
-
-      final favIds =
-          userProv.currentUser?.favouriteEventsIds ?? const <String>[];
-      log('Favourite IDs: $favIds');
-      eventProv.syncFavouriteEvents(favIds);
-    });
-
-    // Re-sync favourites whenever the user model changes (e.g., toggles a heart elsewhere)
+    // Define the listener (uses cached providers; guards with mounted)
     _userListener = () {
-      final userProv = context.read<UserProvider>();
-      final eventProv = context.read<EventProvider>();
+      if (!mounted) return; // prevents ancestor lookup during teardown
       final favIds =
-          userProv.currentUser?.favouriteEventsIds ?? const <String>[];
-      eventProv.syncFavouriteEvents(favIds);
+          _userProv.currentUser?.favouriteEventsIds ?? const <String>[];
+      _eventProv.syncFavouriteEvents(favIds);
     };
-    context.read<UserProvider>().addListener(_userListener);
+
+    // Initial load after first frame (will use cached providers once bound)
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !_bound) return;
+      await _eventProv.ensureLoaded();
+      final favIds =
+          _userProv.currentUser?.favouriteEventsIds ?? const <String>[];
+      _eventProv.syncFavouriteEvents(favIds);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Bind providers once; safe place to grab ancestors
+    if (!_bound) {
+      _userProv = context.read<UserProvider>();
+      _eventProv = context.read<EventProvider>();
+      _userProv.addListener(_userListener);
+      _bound = true;
+    }
   }
 
   @override
   void dispose() {
-    context.read<UserProvider>().removeListener(_userListener);
+    if (_bound) {
+      _userProv.removeListener(_userListener);
+    }
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -73,7 +85,6 @@ class _LoveTabState extends State<LoveTab> {
             ),
             const SizedBox(height: 16),
 
-            // Content
             Expanded(
               child: Consumer<EventProvider>(
                 builder: (context, ep, _) {
@@ -91,7 +102,7 @@ class _LoveTabState extends State<LoveTab> {
                     );
                   }
 
-                  // Apply local search on favourite list
+                  // Local search on favourites
                   final query = _searchCtrl.text.trim().toLowerCase();
                   List<Event> favs = ep.favouriteEvents;
                   if (query.isNotEmpty) {
@@ -103,11 +114,28 @@ class _LoveTabState extends State<LoveTab> {
                   }
 
                   if (favs.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'No loved events yet.\nTap the heart on events to add them here.',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium,
+                    // Keep pull-to-refresh available even when empty
+                    return RefreshIndicator(
+                      onRefresh: () async {
+                        await ep.getEvents();
+                        final favIds =
+                            _userProv.currentUser?.favouriteEventsIds ??
+                            const <String>[];
+                        ep.syncFavouriteEvents(favIds);
+                      },
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          const SizedBox(height: 120),
+                          Center(
+                            child: Text(
+                              'No loved events yet.\nTap the heart on events to add them here.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          const SizedBox(height: 200),
+                        ],
                       ),
                     );
                   }
@@ -116,18 +144,19 @@ class _LoveTabState extends State<LoveTab> {
                     onRefresh: () async {
                       await ep.getEvents();
                       final favIds =
-                          context
-                              .read<UserProvider>()
-                              .currentUser
-                              ?.favouriteEventsIds ??
+                          _userProv.currentUser?.favouriteEventsIds ??
                           const <String>[];
                       ep.syncFavouriteEvents(favIds);
                     },
                     child: ListView.separated(
                       padding: EdgeInsets.zero,
+                      physics: const AlwaysScrollableScrollPhysics(),
                       itemCount: favs.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (_, index) => EventItem(event: favs[index]),
+                      itemBuilder: (_, index) => EventItem(
+                        key: ValueKey(favs[index].id),
+                        event: favs[index],
+                      ),
                     ),
                   );
                 },
