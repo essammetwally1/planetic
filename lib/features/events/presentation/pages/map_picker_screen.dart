@@ -1,7 +1,7 @@
 // lib/screens/map_picker_screen.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/core/services/location/lat_lng.dart';
 import 'package:planetic/core/services/location/location_service.dart';
@@ -22,104 +22,108 @@ class MapPickerScreen extends StatefulWidget {
 }
 
 class _MapPickerScreenState extends State<MapPickerScreen> {
-  LatLng? _picked;
+  LatLng? _picked; // user-picked point
   LatLng? _current; // device location
   GoogleMapController? _controller;
+
   bool _isLoadingLocation = true;
+
   late LatLng initialPosition;
-  late String realAdd;
+  String realAdd = ''; // bottom card address (initialized -> no late error)
+  String? _pickedAddress; // address for picked marker's InfoWindow
+
+  Timer? _addrDebounce;
+  void _debounceAddress(void Function() fn) {
+    _addrDebounce?.cancel();
+    _addrDebounce = Timer(const Duration(milliseconds: 250), fn);
+  }
+
   @override
   void initState() {
     super.initState();
-    initialPosition =
-        widget.initial ?? _current ?? const LatLng(30.0444, 31.2357);
-    _getAddressFormated(initialPosition);
+
+    // Don't read _current here (it's null at this moment).
+    // Use initial if provided, else Cairo fallback.
+    initialPosition = widget.initial ?? const LatLng(30.0444, 31.2357);
+
+    // Preload a readable address for the initial camera target (bottom card).
+    _refreshAddress(initialPosition);
+
+    // Fetch device location & finish map setup.
     _initCurrentLocation();
+  }
+
+  @override
+  void dispose() {
+    _addrDebounce?.cancel();
+    _controller?.dispose();
+    super.dispose();
   }
 
   Future<void> _initCurrentLocation() async {
     try {
-      if (widget.isSelected == false) {
-        final location = await _getDeviceLatLng();
+      if (!widget.isSelected) {
+        final res = await LocationService.fetchDeviceLocation();
         if (!mounted) return;
 
+        LatLng? device;
+        if (res.isSuccess && res.latLng != null) {
+          device = LatLng(res.latLng!.latitude, res.latLng!.longitude);
+        }
+
         setState(() {
-          _current = location;
+          _current = device;
+          if (widget.initial != null) {
+            _picked = widget.initial;
+          }
           _isLoadingLocation = false;
         });
 
-        // If we have an initial location from parent, set it as picked initially
-        if (widget.initial != null) {
-          setState(() {
-            _picked = widget.initial;
-          });
-        }
-
-        // If we have current location, center map on it (only if no initial location)
-        if (location != null && _controller != null && widget.initial == null) {
-          _controller!.animateCamera(
-            CameraUpdate.newCameraPosition(
-              CameraPosition(target: location, zoom: 15),
-            ),
-          );
+        // Center after map is created
+        if (_controller != null) {
+          final target = widget.initial ?? _current;
+          if (target != null) {
+            _controller!.animateCamera(
+              CameraUpdate.newCameraPosition(
+                CameraPosition(target: target, zoom: 15, bearing: 0, tilt: 45),
+              ),
+            );
+          }
         }
       } else {
-        _current = widget.initial!;
+        // isSelected == true: treat provided initial as current
+        setState(() {
+          _current = widget.initial;
+          _isLoadingLocation = false;
+        });
       }
     } catch (e) {
+      // Keep UI identical while avoiding crash.
+      // ignore: avoid_print
       print("Error getting current location: $e");
       setState(() => _isLoadingLocation = false);
 
-      // Still set initial location as picked if available
       if (widget.initial != null) {
-        setState(() {
-          _picked = widget.initial;
-        });
+        setState(() => _picked = widget.initial);
       }
     }
   }
 
-  Future<LatLng?> _getDeviceLatLng() async {
-    try {
-      // Check if location service is enabled
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) {
-        return null;
-      }
-
-      // Check location permission
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          return null;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        return null;
-      }
-
-      // Get current position
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: LocationSettings(accuracy: LocationAccuracy.best),
-      );
-
-      return LatLng(position.latitude, position.longitude);
-    } catch (e) {
-      print("Error getting device location: $e");
-      return null;
-    }
-  }
-
-  Future<void> _getAddressFormated(LatLng p) async {
-    realAdd = await LocationService.getAddressFromLatLng(
+  Future<void> _refreshAddress(LatLng p) async {
+    final addr = await LocationService.getAddressFromLatLng(
       LatLngDto(p.latitude, p.longitude),
     );
+    if (!mounted) return;
+    setState(() => realAdd = addr);
   }
 
   String _fmt(LatLng p) =>
       '${p.latitude.toStringAsFixed(3)} ${p.longitude.toStringAsFixed(3)}';
+
+  bool _sameByValue(LatLng a, LatLng b, {double eps = 1e-7}) {
+    return (a.latitude - b.latitude).abs() < eps &&
+        (a.longitude - b.longitude).abs() < eps;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +133,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
     return Scaffold(
       body: Stack(
         children: [
-          // Google Map
+          // Loading card (unchanged visuals)
           if (_isLoadingLocation)
             Container(
               color: isDark
@@ -174,7 +178,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                           const SizedBox(height: 8),
                           Text(
                             'Opening at your selected location',
-
                             style: textTheme.titleSmall!.copyWith(
                               color: isDark
                                   ? null
@@ -198,7 +201,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               onMapCreated: (controller) {
                 _controller = controller;
 
-                // If we have an initial location from parent, center on it
                 if (widget.initial != null) {
                   controller.animateCamera(
                     CameraUpdate.newCameraPosition(
@@ -210,9 +212,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                       ),
                     ),
                   );
-                }
-                // Otherwise center on current location if available
-                else if (_current != null) {
+                } else if (_current != null) {
                   Future.delayed(const Duration(milliseconds: 500), () {
                     controller.animateCamera(
                       CameraUpdate.newCameraPosition(
@@ -227,13 +227,36 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                   });
                 }
               },
-              onTap: (pos) => setState(() => _picked = pos),
+
+              // IMPORTANT: async to fetch address and show InfoWindow
+              onTap: (pos) async {
+                // Set immediate state so marker appears and user gets feedback
+                setState(() {
+                  _picked = pos;
+                  _pickedAddress = 'Resolving address…';
+                });
+
+                // Bottom card address (debounced to avoid spamming if user taps around)
+                _debounceAddress(() => _refreshAddress(pos));
+
+                // Resolve address for the marker's info window
+                final addr = await LocationService.getAddressFromLatLng(
+                  LatLngDto(pos.latitude, pos.longitude),
+                );
+                if (!mounted) return;
+
+                setState(() => _pickedAddress = addr);
+
+                // Pop open the info window for the picked marker
+                _controller?.showMarkerInfoWindow(const MarkerId('picked'));
+              },
+
               markers: _buildMarkers(),
               myLocationEnabled: false,
-              myLocationButtonEnabled: false, // We use custom button
-              zoomControlsEnabled: false, // We use custom controls
+              myLocationButtonEnabled: false, // custom button below
+              zoomControlsEnabled: false, // custom zoom below
               mapToolbarEnabled: false,
-              compassEnabled: true, // Keep compass enabled
+              compassEnabled: true,
               rotateGesturesEnabled: true,
               tiltGesturesEnabled: true,
               buildingsEnabled: true,
@@ -246,7 +269,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
               ),
             ),
 
-          // Custom Top Bar
+          // Top bar (unchanged visuals)
           SafeArea(
             child: Container(
               margin: const EdgeInsets.all(16),
@@ -255,7 +278,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                 color: isDark
                     ? AppTheme.backgroundDark
                     : AppTheme.backgroundWhite,
-
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
@@ -276,7 +298,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                     child: IconButton(
                       onPressed: () =>
                           Navigator.pop(context, _picked ?? widget.initial),
-                      icon: Icon(
+                      icon: const Icon(
                         Icons.arrow_back_ios_new,
                         color: AppTheme.primary,
                         size: 20,
@@ -319,7 +341,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                             ),
                           );
                         },
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.my_location,
                           color: AppTheme.primary,
                           size: 20,
@@ -328,13 +350,13 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                         constraints: const BoxConstraints(),
                       ),
                     ),
-                  SizedBox(width: 5),
+                  const SizedBox(width: 5),
 
                   // Center on Initial Location Button (if different from current)
                   if (!_isLoadingLocation &&
                       widget.initial != null &&
                       _current != null &&
-                      widget.initial != _current)
+                      !_sameByValue(widget.initial!, _current!))
                     Container(
                       decoration: BoxDecoration(
                         color: AppTheme.primary.withValues(alpha: 0.1),
@@ -352,7 +374,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                             ),
                           );
                         },
-                        icon: Icon(
+                        icon: const Icon(
                           Icons.place,
                           color: AppTheme.primary,
                           size: 20,
@@ -366,20 +388,18 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
             ),
           ),
 
-          // Custom Zoom Controls
+          // Custom Zoom Controls (unchanged visuals)
           if (!_isLoadingLocation)
             Positioned(
               top: MediaQuery.sizeOf(context).height * .15,
               right: 16,
               child: Column(
                 children: [
-                  // Zoom In
                   Container(
                     decoration: BoxDecoration(
                       color: isDark
                           ? AppTheme.backgroundDark
                           : AppTheme.backgroundWhite,
-
                       borderRadius: const BorderRadius.only(
                         topLeft: Radius.circular(12),
                         topRight: Radius.circular(12),
@@ -393,27 +413,21 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                       ],
                     ),
                     child: IconButton(
-                      onPressed: () {
-                        _controller?.animateCamera(CameraUpdate.zoomIn());
-                      },
-                      icon: Icon(Icons.add, color: AppTheme.primary),
+                      onPressed: () =>
+                          _controller?.animateCamera(CameraUpdate.zoomIn()),
+                      icon: const Icon(Icons.add, color: AppTheme.primary),
                     ),
                   ),
-
-                  // Divider
                   Container(
                     height: 1,
                     width: 48,
                     color: AppTheme.primary.withValues(alpha: 0.5),
                   ),
-
-                  // Zoom Out
                   Container(
                     decoration: BoxDecoration(
                       color: isDark
                           ? AppTheme.backgroundDark
                           : AppTheme.backgroundWhite,
-
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(12),
                         bottomRight: Radius.circular(12),
@@ -427,17 +441,16 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                       ],
                     ),
                     child: IconButton(
-                      onPressed: () {
-                        _controller?.animateCamera(CameraUpdate.zoomOut());
-                      },
-                      icon: Icon(Icons.remove, color: AppTheme.primary),
+                      onPressed: () =>
+                          _controller?.animateCamera(CameraUpdate.zoomOut()),
+                      icon: const Icon(Icons.remove, color: AppTheme.primary),
                     ),
                   ),
                 ],
               ),
             ),
 
-          // Bottom Selection Card (shown when there's a picked location OR initial location)
+          // Bottom Selection Card (unchanged visuals; realAdd stays fresh)
           if ((_picked != null || widget.initial != null) &&
               !_isLoadingLocation)
             Positioned(
@@ -461,7 +474,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                       color: isDark
                           ? AppTheme.backgroundDark
                           : AppTheme.backgroundWhite,
-
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: AppTheme.primary.withValues(alpha: 0.3),
@@ -478,7 +490,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Header
                         Row(
                           children: [
                             Container(
@@ -487,7 +498,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                                 color: AppTheme.primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Icon(
+                              child: const Icon(
                                 Icons.place,
                                 color: AppTheme.primary,
                                 size: 20,
@@ -502,17 +513,16 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 16),
 
-                        // Coordinates
+                        // Address shown in bottom card (kept in sync)
                         Text(
                           realAdd,
                           style: textTheme.titleMedium?.copyWith(
                             color: AppTheme.primary,
                           ),
+                          textAlign: TextAlign.center,
                         ),
-
                         const SizedBox(height: 8),
 
                         // Done Button
@@ -541,7 +551,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                                         color: isDark
                                             ? AppTheme.backgroundDark
                                             : AppTheme.backgroundWhite,
-
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -551,7 +560,6 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
                                       color: isDark
                                           ? AppTheme.backgroundDark
                                           : AppTheme.backgroundWhite,
-
                                       size: 20,
                                     ),
                                   ],
@@ -574,7 +582,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
   Set<Marker> _buildMarkers() {
     final markers = <Marker>{};
 
-    // Show marker for selected location (red)
+    // Picked marker (red) with live address in InfoWindow
     if (_picked != null) {
       markers.add(
         Marker(
@@ -583,13 +591,15 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
           icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
           infoWindow: InfoWindow(
             title: 'Selected Location',
-            snippet: _fmt(_picked!),
+            snippet: (_pickedAddress == null || _pickedAddress!.isEmpty)
+                ? _fmt(_picked!)
+                : _pickedAddress!,
           ),
           anchor: const Offset(0.5, 0.5),
         ),
       );
     }
-    // Show marker for initial location (orange) if no new selection
+    // Initial marker (orange) if no new selection
     else if (widget.initial != null) {
       markers.add(
         Marker(
@@ -604,7 +614,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       );
     }
 
-    // Show marker for current device location (blue)
+    // Device location marker (blue)
     if (_current != null) {
       markers.add(
         Marker(

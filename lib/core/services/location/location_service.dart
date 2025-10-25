@@ -1,4 +1,4 @@
-// lib/core/location/location_service.dart
+// lib/core/services/location/location_service.dart
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:planetic/core/services/location/lat_lng.dart';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/features/events/presentation/pages/create_event_screen.dart';
 import 'package:planetic/features/events/presentation/pages/home_tab.dart';
+import 'package:planetic/features/events/presentation/pages/map_tab.dart';
 import 'package:planetic/features/events/presentation/widgets/nav_bar_icon.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:provider/provider.dart';
@@ -21,7 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final List<Widget> _pages = const [
     HomeTab(key: PageStorageKey('homeTab')),
-    HomeTab(key: PageStorageKey('mapTabPlaceholder')),
+    MapTab(key: PageStorageKey('mapTabPlaceholder')),
     HomeTab(key: PageStorageKey('loveTabPlaceholder')),
     HomeTab(key: PageStorageKey('profileTabPlaceholder')),
   ];

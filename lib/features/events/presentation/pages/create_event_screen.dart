@@ -1,7 +1,6 @@
 // lib/features/events/presentation/pages/create_event_screen.dart
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/core/services/location/lat_lng.dart';
@@ -16,6 +15,7 @@ import 'package:planetic/features/events/presentation/pages/update_event_screen.
 import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/widgets/custom_create_event_row.dart';
 import 'package:planetic/features/events/presentation/widgets/tab_item.dart';
+import 'package:planetic/features/events/presentation/widgets/location_picker_tile.dart';
 import 'package:planetic/shared/models/category_model.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:provider/provider.dart';
@@ -50,10 +50,12 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   }
 
   @override
-  dispose() {
+  void dispose() {
+    titleController.dispose();
+    descriptionController.dispose();
+    titleFocusNode.dispose();
+    descriptionFocusNode.dispose();
     super.dispose();
-    titleController.clear();
-    descriptionController.clear();
   }
 
   Future<void> _getDeviceLatLng() async {
@@ -68,6 +70,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
       );
     } else {
       _pickedAddress = res.message;
+      // allow fallback so user can still open map and pick manually
       if (res.state == LocationState.error ||
           res.state == LocationState.servicesDisabled) {
         _pickedLatLng = const LatLngDto(30.0444, 31.2357); // Cairo fallback
@@ -79,7 +82,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
     });
   }
 
-  bool get _canOpenMap => _locationState == LocationState.success;
+  // Softer gate: if we have *any* coordinates (success or fallback), let them open the map.
+  bool get _canOpenMap => _pickedLatLng != null;
 
   @override
   Widget build(BuildContext context) {
@@ -204,9 +208,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             return Theme(
                               data: Theme.of(context).copyWith(
                                 colorScheme: ColorScheme.light(
-                                  primary: AppTheme
-                                      .primary, // header and selected day
-                                  onPrimary: Colors.white, // text on primary
+                                  primary: AppTheme.primary,
+                                  onPrimary: Colors.white,
                                   surface: isDark
                                       ? AppTheme.backgroundDark
                                       : AppTheme.backgroundWhite,
@@ -224,7 +227,6 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                             );
                           },
                         );
-
                         setState(() {});
                       },
                     ),
@@ -273,105 +275,53 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                         setState(() {});
                       },
                     ),
-                    InkWell(
-                      onTap: !_canOpenMap
-                          ? null
-                          : () async {
-                              final initial =
-                                  _pickedLatLng ??
-                                  const LatLngDto(30.0444, 31.2357);
-                              final result = await Navigator.push<LatLng>(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      UpdateEventScreen.openMapPicker(
-                                        initial: LatLng(
-                                          initial.latitude,
-                                          initial.longitude,
-                                        ),
-                                      ),
+
+                    // === Location Picker (same UI, via reusable tile) ===
+                    Builder(
+                      builder: (context) {
+                        return LocationPickerTile(
+                          isBusy: _isGettingLocation,
+                          canOpenMap: _canOpenMap,
+                          onTap: () async {
+                            final initial =
+                                _pickedLatLng ??
+                                const LatLngDto(30.0444, 31.2357);
+                            final result = await Navigator.push<LatLng>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => UpdateEventScreen.openMapPicker(
+                                  initial: LatLng(
+                                    initial.latitude,
+                                    initial.longitude,
+                                  ),
                                 ),
-                              );
-                              if (result != null) {
-                                setState(() {
-                                  _pickedLatLng = LatLngDto(
-                                    result.latitude,
-                                    result.longitude,
+                              ),
+                            );
+                            if (result != null && mounted) {
+                              setState(() {
+                                _pickedLatLng = LatLngDto(
+                                  result.latitude,
+                                  result.longitude,
+                                );
+                                _locationState = LocationState
+                                    .success; // keep green border behavior
+                              });
+                              // Refresh subtitle address immediately
+                              final addr =
+                                  await LocationService.getAddressFromLatLng(
+                                    _pickedLatLng!,
                                   );
-                                  _locationState = LocationState.success;
-                                });
-                              }
-                            },
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        margin: const EdgeInsets.only(top: 5, bottom: 16),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: locColor, width: 2),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(8),
-                                color: locColor,
-                              ),
-                              child: SvgPicture.asset(
-                                'assets/icons/pickLocation.svg',
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: _isGettingLocation
-                                  ? Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: locColor,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'Getting your location...',
-                                          style: textTheme.titleMedium,
-                                        ),
-                                      ],
-                                    )
-                                  : Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _canOpenMap
-                                              ? 'Tap to select other location'
-                                              : 'Location not available',
-                                          style: textTheme.titleMedium,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        Text(
-                                          (_pickedAddress ?? '').isEmpty
-                                              ? (_canOpenMap
-                                                    ? 'Location ready'
-                                                    : 'Enable location to continue')
-                                              : _pickedAddress!,
-                                          style: textTheme.titleSmall!.copyWith(
-                                            color: locColor,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                            ),
-                            Icon(Icons.arrow_forward_ios, color: locColor),
-                          ],
-                        ),
-                      ),
+                              if (!mounted) return;
+                              setState(() => _pickedAddress = addr);
+                            }
+                          },
+                          addressText: _pickedAddress,
+                          accentColor: locColor,
+                          textTheme: textTheme,
+                        );
+                      },
                     ),
+
                     const SizedBox(height: 16),
                     CustomElevatedButton(
                       isLoading: isLoading,
