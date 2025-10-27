@@ -5,6 +5,7 @@ import 'package:planetic/features/events/presentation/pages/home_tab.dart';
 import 'package:planetic/features/events/presentation/pages/love_tab.dart';
 import 'package:planetic/features/events/presentation/widgets/nav_bar_icon.dart';
 import 'package:planetic/features/maps/presentation/pages/map_tab_page.dart';
+import 'package:planetic/features/profile/presentaion/pages/profile_tab.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -24,12 +25,12 @@ class _HomeScreenState extends State<HomeScreen> {
     HomeTab(key: PageStorageKey('homeTab')),
     MapTab(),
     LoveTab(),
-    HomeTab(key: PageStorageKey('profileTabPlaceholder')),
+    ProfileTab(),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<SettingsProvider>().isDark;
+    final bool isDark = context.watch<SettingsProvider>().isDark;
 
     return Scaffold(
       body: PageStorage(
@@ -56,23 +57,25 @@ class _HomeScreenState extends State<HomeScreen> {
         child: BottomNavigationBar(
           currentIndex: selectedIndex,
           onTap: (index) => setState(() => selectedIndex = index),
-          items: const [
-            BottomNavigationBarItem(
+          items: [
+            const BottomNavigationBarItem(
               icon: NavbarIcon(iconName: 'home'),
               activeIcon: NavbarIcon(iconName: 'homeActive'),
               label: 'Home',
             ),
             BottomNavigationBarItem(
               icon: NavbarIcon(iconName: 'location'),
-              activeIcon: NavbarIcon(iconName: 'locationActive'),
+              activeIcon: NavbarIcon(
+                iconName: isDark ? 'locationActiveDark' : 'locationActive',
+              ),
               label: 'Map',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: NavbarIcon(iconName: 'like'),
               activeIcon: NavbarIcon(iconName: 'likeActive'),
               label: 'Love',
             ),
-            BottomNavigationBarItem(
+            const BottomNavigationBarItem(
               icon: NavbarIcon(iconName: 'profile'),
               activeIcon: NavbarIcon(iconName: 'profileActive'),
               label: 'Profile',

@@ -31,4 +31,22 @@ class UserModel {
     'imageUrl': imageUrl,
     'favouriteEventsIds': favouriteEventsIds,
   };
+
+  UserModel copyWith({
+    String? id,
+    String? name,
+    String? email,
+    String? imageUrl,
+    List<String>? favouriteEventsIds,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return UserModel(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      imageUrl: imageUrl ?? this.imageUrl,
+      favouriteEventsIds: favouriteEventsIds ?? this.favouriteEventsIds,
+    );
+  }
 }

@@ -23,7 +23,6 @@ class EventDetailsSheet extends StatelessWidget {
     final address = (pin.address ?? '').trim();
     final coords =
         '${pin.latitude.toStringAsFixed(6)}, ${pin.longitude.toStringAsFixed(6)}';
-    final categoryLabel = pin.categoryLabel ?? 'Category';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.all(16),
@@ -71,12 +70,6 @@ class EventDetailsSheet extends StatelessWidget {
                               ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          categoryLabel,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(color: AppTheme.primary),
                         ),
                       ],
                     ),

@@ -20,7 +20,8 @@ class StatsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.select<SettingsProvider, bool>((s) => s.isDark);
+    final bool isDark = Provider.of<SettingsProvider>(context).isDark;
+
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.8,
@@ -41,7 +42,9 @@ class StatsDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppTheme.primary,
+              color: isDark
+                  ? AppTheme.primary.withValues(alpha: .5)
+                  : AppTheme.primary,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(20),
               ),
@@ -86,7 +89,7 @@ class StatsDialog extends StatelessWidget {
                 Text(
                   'Tap to view on map',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: isDark ? AppTheme.backgroundWhite : AppTheme.black,
                   ),
                 ),
               ],
@@ -100,14 +103,20 @@ class StatsDialog extends StatelessWidget {
                       children: [
                         Icon(
                           Icons.event_busy,
-                          size: 48,
-                          color: Colors.black.withOpacity(.3),
+                          size: 52,
+                          color: isDark
+                              ? AppTheme.primary.withValues(alpha: .5)
+                              : AppTheme.primary,
                         ),
                         const SizedBox(height: 12),
                         Text(
                           'No events found',
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: Colors.black.withOpacity(.5)),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: isDark
+                                    ? AppTheme.primary.withValues(alpha: .5)
+                                    : AppTheme.primary,
+                              ),
                         ),
                       ],
                     ),
@@ -140,7 +149,7 @@ class StatsDialog extends StatelessWidget {
                             ),
                             child: Row(
                               children: [
-                                NumberBadge(index: i + 1),
+                                NumberBadge(index: i + 1, isDark: isDark),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
@@ -162,10 +171,12 @@ class StatsDialog extends StatelessWidget {
                                       const SizedBox(height: 4),
                                       Row(
                                         children: [
-                                          const Icon(
+                                          Icon(
                                             Icons.calendar_today,
                                             size: 12,
-                                            color: Colors.black54,
+                                            color: isDark
+                                                ? AppTheme.backgroundWhite
+                                                : AppTheme.black,
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
@@ -174,7 +185,9 @@ class StatsDialog extends StatelessWidget {
                                                 .textTheme
                                                 .titleSmall
                                                 ?.copyWith(
-                                                  color: Colors.black54,
+                                                  color: isDark
+                                                      ? AppTheme.backgroundWhite
+                                                      : AppTheme.black,
                                                 ),
                                           ),
                                         ],
@@ -236,10 +249,12 @@ class StatsDialog extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.primary,
+                  backgroundColor: isDark
+                      ? AppTheme.primary.withValues(alpha: .5)
+                      : AppTheme.primary,
                 ),
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
+                child: const Text('Close', style: TextStyle(fontSize: 16)),
               ),
             ),
           ),

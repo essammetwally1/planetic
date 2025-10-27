@@ -101,9 +101,15 @@ class _UpdateEventScreenState extends State<UpdateEventScreen> {
                     label: c.label,
                     icon: CategoryUI.iconFor(c),
                     isSelected: isSelected,
-                    selectedBackgroundColor: AppTheme.primary,
-                    unSelectedBackgroundColor: Colors.white,
-                    foreginSelectedColor: Colors.white,
+                    selectedBackgroundColor: isDark
+                        ? AppTheme.primary.withValues(alpha: .5)
+                        : AppTheme.primary,
+                    unSelectedBackgroundColor: isDark
+                        ? AppTheme.backgroundDark
+                        : AppTheme.backgroundWhite,
+                    foreginSelectedColor: isDark
+                        ? AppTheme.backgroundWhite
+                        : AppTheme.backgroundWhite,
                     foreginUnSelectedColor: AppTheme.primary,
                   );
                 }).toList(),

@@ -10,6 +10,7 @@ class EventProvider with ChangeNotifier {
   List<Event> _all = [];
   List<Event> _filtered = [];
   List<Event> _favourites = [];
+  List<Event> _profileEvents = [];
 
   bool _loading = false;
   String? _error;
@@ -17,6 +18,7 @@ class EventProvider with ChangeNotifier {
   List<Event> get allEvents => _all;
   List<Event> get filteredEvents => _filtered;
   List<Event> get favouriteEvents => _favourites;
+  List<Event> get profileEventsList => _profileEvents;
   bool get isLoading => _loading;
   String? get error => _error;
 
@@ -48,6 +50,12 @@ class EventProvider with ChangeNotifier {
     } else {
       _filtered = _all.where((e) => e.categoryId == category.id).toList();
     }
+    notifyListeners();
+  }
+
+  void profileEvents(String userId) {
+    _profileEvents = _all.where((event) => event.userId == userId).toList();
+
     notifyListeners();
   }
 

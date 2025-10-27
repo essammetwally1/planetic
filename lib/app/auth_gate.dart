@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
+import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/pages/home_screen.dart';
 import 'package:planetic/features/auth/presentation/pages/login_screen.dart';
 
@@ -17,21 +18,27 @@ class _AuthGateState extends State<AuthGate> {
   @override
   void initState() {
     super.initState();
-    // Kick off auto-login after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final ok = await context.read<UserProvider>().autoLogin();
+      final userProvider = context.read<UserProvider>();
+      final restored = await userProvider.autoLogin();
+
       if (!mounted) return;
-      if (ok) {
-        Navigator.pushReplacementNamed(context, HomeScreen.routeName);
+
+      if (restored) {
+        await context.read<EventProvider>().getEvents();
+        if (!mounted) return;
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(HomeScreen.routeName, (r) => false);
       } else {
-        Navigator.pushReplacementNamed(context, LoginScreen.routeName);
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(LoginScreen.routeName, (r) => false);
       }
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    // simple splash while deciding
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
-  }
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }

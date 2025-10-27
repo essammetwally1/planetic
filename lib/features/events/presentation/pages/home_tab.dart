@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
-import 'package:planetic/features/auth/presentation/pages/login_screen.dart';
-import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
 import 'package:planetic/features/events/presentation/provider/event_provider.dart';
 import 'package:planetic/features/events/presentation/widgets/event_item.dart';
 import 'package:planetic/features/events/presentation/widgets/home_header.dart';
+import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:provider/provider.dart';
 
 class HomeTab extends StatefulWidget {
@@ -30,6 +29,10 @@ class _HomeTabState extends State<HomeTab>
     );
   }
 
+  Future<void> _refresh() async {
+    await context.read<EventProvider>().getEvents();
+  }
+
   @override
   void dispose() {
     listController.dispose();
@@ -40,63 +43,46 @@ class _HomeTabState extends State<HomeTab>
   Widget build(BuildContext context) {
     super.build(context);
     final eventProvider = context.watch<EventProvider>();
+    final isDark = context.watch<SettingsProvider>().isDark;
 
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout, color: AppTheme.primary),
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (ctx) => AlertDialog(
-                  title: const Text('Logout'),
-                  content: const Text('Are you sure you want to log out?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, false),
-                      child: const Text('Cancel'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(ctx, true),
-                      child: const Text('Logout'),
-                    ),
-                  ],
-                ),
-              );
-
-              if (confirm != true) return;
-
-              await context.read<UserProvider>().logout();
-
-              if (!context.mounted) return;
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                LoginScreen.routeName,
-                (route) => false,
-              );
-            },
-          ),
-        ],
-      ),
-
       body: Column(
         children: [
           HomeHeader(onCategoryTap: (_) => _scrollToTop()),
           const SizedBox(height: 5),
           Expanded(
             child: eventProvider.filteredEvents.isEmpty
-                ? const SizedBox.shrink()
-                : ListView.separated(
-                    controller: listController,
-                    key: const PageStorageKey('homeEventsList'),
-                    padding: EdgeInsets.zero,
-                    itemBuilder: (_, index) {
-                      final event = eventProvider.filteredEvents[index];
-                      return EventItem(event: event);
-                    },
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemCount: eventProvider.filteredEvents.length,
+                ? RefreshIndicator(
+                    backgroundColor: isDark
+                        ? AppTheme.primary.withValues(alpha: .5)
+                        : AppTheme.primary,
+                    color: AppTheme.backgroundWhite,
+                    onRefresh: _refresh,
+                    child: ListView(
+                      controller: listController,
+                      padding: EdgeInsets.zero,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: const <Widget>[],
+                    ),
+                  )
+                : RefreshIndicator(
+                    backgroundColor: isDark
+                        ? AppTheme.primary.withValues(alpha: .5)
+                        : AppTheme.primary,
+                    color: AppTheme.backgroundWhite,
+                    onRefresh: _refresh,
+                    child: ListView.separated(
+                      controller: listController,
+                      key: const PageStorageKey('homeEventsList'),
+                      padding: EdgeInsets.zero,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemBuilder: (_, index) {
+                        final event = eventProvider.filteredEvents[index];
+                        return EventItem(event: event);
+                      },
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemCount: eventProvider.filteredEvents.length,
+                    ),
                   ),
           ),
         ],

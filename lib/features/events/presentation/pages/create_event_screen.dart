@@ -138,9 +138,15 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     label: c.label,
                     icon: CategoryUI.iconFor(c),
                     isSelected: isSelected,
-                    selectedBackgroundColor: AppTheme.primary,
-                    unSelectedBackgroundColor: Colors.white,
-                    foreginSelectedColor: Colors.white,
+                    selectedBackgroundColor: isDark
+                        ? AppTheme.primary.withValues(alpha: .5)
+                        : AppTheme.primary,
+                    unSelectedBackgroundColor: isDark
+                        ? AppTheme.backgroundDark
+                        : AppTheme.backgroundWhite,
+                    foreginSelectedColor: isDark
+                        ? AppTheme.backgroundWhite
+                        : AppTheme.backgroundWhite,
                     foreginUnSelectedColor: AppTheme.primary,
                   );
                 }).toList(),
@@ -160,6 +166,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                       hintText: 'Event Title',
                       iconPathName: 'titleEvent',
                       controller: titleController,
+
                       validator: (v) {
                         if ((v ?? '').trim().length < 10) {
                           return 'Title should more than 10 letters';
@@ -204,11 +211,14 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                           ),
                           initialDate: selectedDate ?? DateTime.now(),
                           initialEntryMode: DatePickerEntryMode.calendarOnly,
+
                           builder: (context, child) {
                             return Theme(
                               data: Theme.of(context).copyWith(
                                 colorScheme: ColorScheme.light(
-                                  primary: AppTheme.primary,
+                                  primary: isDark
+                                      ? AppTheme.primary.withValues(alpha: .5)
+                                      : AppTheme.primary,
                                   onPrimary: Colors.white,
                                   surface: isDark
                                       ? AppTheme.backgroundDark
@@ -326,6 +336,9 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                     CustomElevatedButton(
                       isLoading: isLoading,
                       textElevatedButton: 'Add Event',
+                      color: isDark
+                          ? AppTheme.primary.withValues(alpha: .5)
+                          : AppTheme.primary,
                       onPressed: _addEvent,
                     ),
                   ],

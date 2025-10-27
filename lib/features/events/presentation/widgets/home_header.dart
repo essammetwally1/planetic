@@ -123,7 +123,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                     icon: Icons.safety_check,
                     isSelected: currentIndex == 0,
                     selectedBackgroundColor: isDark
-                        ? AppTheme.primary
+                        ? AppTheme.primary.withValues(alpha: .5)
                         : AppTheme.backgroundWhite,
                     unSelectedBackgroundColor: isDark
                         ? AppTheme.backgroundDark

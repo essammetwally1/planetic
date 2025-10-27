@@ -8,7 +8,6 @@ import 'package:planetic/features/maps/domain/usecases/get_event_pins.dart';
 import 'package:planetic/features/maps/presentation/helpers/map_helpers.dart';
 import 'package:planetic/features/maps/presentation/viewmodels/map_tab_vm.dart';
 
-// Callback type when a map pin (marker) is tapped.
 typedef PinTap = void Function(MapPin pin);
 
 class MapProvider extends ChangeNotifier {

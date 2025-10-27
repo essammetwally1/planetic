@@ -16,7 +16,7 @@ class Planetic extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.watch<SettingsProvider>().isDark;
+    final isDark = Provider.of<SettingsProvider>(context).isDark;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -24,8 +24,6 @@ class Planetic extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-
-      // Start here — it immediately routes to Home or Login
       initialRoute: AuthGate.routeName,
       routes: {
         AuthGate.routeName: (_) => const AuthGate(),

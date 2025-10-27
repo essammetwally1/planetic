@@ -6,25 +6,25 @@ class CategoryUI {
   static IconData iconFor(CategoryModel c) {
     switch (c.id) {
       case '1':
-        return Icons.sports;
+        return Icons.sports_soccer_outlined;
       case '2':
-        return Icons.cake_outlined;
+        return Icons.celebration_outlined;
       case '3':
-        return Icons.book_online;
+        return Icons.menu_book_outlined;
       case '4':
-        return Icons.food_bank_outlined;
+        return Icons.restaurant_menu_outlined;
       case '5':
-        return Icons.museum_outlined;
+        return Icons.palette_outlined;
       case '6':
-        return Icons.games_outlined;
+        return Icons.sports_esports_outlined;
       case '7':
-        return Icons.holiday_village_outlined;
+        return Icons.beach_access_outlined;
       case '8':
-        return Icons.meeting_room_outlined;
+        return Icons.groups_outlined;
       case '9':
-        return Icons.workspace_premium_outlined;
+        return Icons.handyman_outlined;
       default:
-        return Icons.category;
+        return Icons.category_outlined;
     }
   }
 

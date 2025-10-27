@@ -27,9 +27,9 @@ class _EventItemState extends State<EventItem> {
 
   @override
   Widget build(BuildContext context) {
-    isDark = context.watch<SettingsProvider>().isDark;
-    final userProvider = context.watch<UserProvider>();
-    isLoved = userProvider.isFavourite(widget.event.id);
+    final bool isDark = context.watch<SettingsProvider>().isDark;
+    final UserProvider userProvider = context.watch<UserProvider>();
+    final bool isLoved = userProvider.isFavourite(widget.event.id);
 
     final Size screenSize = MediaQuery.sizeOf(context);
     final TextTheme textTheme = Theme.of(context).textTheme;
@@ -46,7 +46,7 @@ class _EventItemState extends State<EventItem> {
             MaterialPageRoute(
               builder: (context) {
                 return EventItemScreen(event: widget.event);
-              }, // <-- eventModel
+              },
             ),
           );
         },

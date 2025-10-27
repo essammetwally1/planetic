@@ -60,6 +60,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
       ).textTheme.titleLarge!.copyWith(color: AppTheme.primary),
       decoration: InputDecoration(
         labelText: widget.label,
+
         hintText: widget.hintText,
         contentPadding: EdgeInsets.all(16),
         suffixIcon: widget.isPassword

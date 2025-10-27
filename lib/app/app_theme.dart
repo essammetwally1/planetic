@@ -23,6 +23,7 @@ class AppTheme {
       iconTheme: IconThemeData(size: 30, color: primary),
       elevation: 0,
     ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
     scaffoldBackgroundColor: backgroundWhite,
     splashColor: Colors.transparent,
     highlightColor: Colors.transparent,
@@ -112,7 +113,6 @@ class AppTheme {
     ),
   );
 
-  // renamed to darkTheme (was dartTheme)
   static ThemeData darkTheme = ThemeData(
     useMaterial3: false,
     appBarTheme: const AppBarTheme(
@@ -127,6 +127,7 @@ class AppTheme {
       iconTheme: IconThemeData(size: 30, color: primary),
       elevation: 0,
     ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: primary),
     scaffoldBackgroundColor: backgroundDark,
     splashColor: Colors.transparent,
     highlightColor: Colors.transparent,
@@ -137,16 +138,21 @@ class AppTheme {
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       elevation: 0,
-      backgroundColor: primary.withValues(alpha: .5),
+      backgroundColor: Colors.transparent,
       type: BottomNavigationBarType.fixed,
       selectedItemColor: backgroundWhite,
       unselectedItemColor: backgroundWhite,
     ),
-    bottomAppBarTheme: const BottomAppBarThemeData(
-      color: backgroundDark,
+    bottomAppBarTheme: BottomAppBarThemeData(
+      color: primary.withValues(alpha: .5),
       elevation: 0,
     ),
     inputDecorationTheme: InputDecorationTheme(
+      labelStyle: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w500,
+        color: primary,
+      ),
       contentPadding: const EdgeInsets.all(12),
       hintStyle: const TextStyle(
         fontSize: 16,

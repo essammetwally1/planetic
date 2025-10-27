@@ -46,6 +46,11 @@ dependencies:
   intl: ^0.20.2
   geolocator: ^14.0.2
   geocoding: ^3.0.0
+  image_picker: ^1.2.0
+  image_cropper: ^11.0.0
+  cached_network_image: ^3.4.1
+  path_provider: ^2.1.5
+  supabase_flutter: ^2.10.3
 
 dev_dependencies:
   flutter_test:
@@ -104,11 +109,11 @@ flutter:
 
 # flutter pub run flutter_native_splash:create
 # flutter_native_splash:
-#   color: "#FFFFFF"
-#   image: assets/logo.png
+#   color: "#000000"  # Black page background
+#   image: assets/logo.png  # White text on transparent background
 
 #   android_12:
 #     image: assets/logo.png
-#     icon_background_color: "#FFFFFF"
+#     icon_background_color: "#000000"
 
 

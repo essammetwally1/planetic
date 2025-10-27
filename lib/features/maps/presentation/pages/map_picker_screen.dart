@@ -114,7 +114,8 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.select<SettingsProvider, bool>((s) => s.isDark);
+    final bool isDark = Provider.of<SettingsProvider>(context).isDark;
+
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -514,7 +515,9 @@ class _BottomCard extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: Material(
-                  color: AppTheme.primary,
+                  color: isDark
+                      ? AppTheme.primary.withValues(alpha: .5)
+                      : AppTheme.primary,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
                     onTap: onConfirm,

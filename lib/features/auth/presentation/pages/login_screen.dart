@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:planetic/app/app_theme.dart';
 import 'package:planetic/core/widgets/custom_text_form_field.dart';
+import 'package:planetic/features/auth/presentation/widgets/localizationswitch.dart';
 import 'package:planetic/features/events/presentation/pages/home_screen.dart';
 import 'package:planetic/shared/providers/setting_provider.dart';
 import 'package:planetic/features/auth/presentation/provider/user_provider.dart';
@@ -228,6 +229,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     Utils.showErrorMessage('Google Sign-in not connected yet.');
                   },
                 ),
+                const SizedBox(height: 10),
+                const LocalizationSwitch(),
               ],
             ),
           ),

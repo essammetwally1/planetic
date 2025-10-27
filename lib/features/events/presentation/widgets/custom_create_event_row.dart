@@ -61,7 +61,7 @@ class CustomCreateEventRow extends StatelessWidget {
                       ).format(DateTime(2023, 1, 1, time!.hour, time!.minute)),
                   ].join(' at ')
                 : 'Choose $label',
-            style: textTheme.titleMedium,
+            style: textTheme.titleMedium!.copyWith(color: AppTheme.primary),
           ),
         ),
       ],
