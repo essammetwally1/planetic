@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'dart:io';
 import 'package:flutter/material.dart';
 
@@ -149,8 +148,6 @@ class UserProvider with ChangeNotifier {
         File(imagePath),
       );
       if (url != null && url.isNotEmpty) {
-        log(url);
-        log(url.toString());
         _currentUser = _currentUser!.copyWith(imageUrl: url);
         notifyListeners(); // make sure UI repaints
       } else {
